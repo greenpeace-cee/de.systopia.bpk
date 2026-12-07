@@ -24,6 +24,13 @@ use CRM_Bpk_ExtensionUtil as E;
 class CRM_Bpk_Form_Task_Reset extends CRM_Contact_Form_Task {
 
   /**
+   * The task changes the selected contacts.
+   *
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
+  /**
    * Compile task form
    */
   function buildQuickForm() {
