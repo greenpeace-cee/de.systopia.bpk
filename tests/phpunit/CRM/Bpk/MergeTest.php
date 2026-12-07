@@ -82,8 +82,7 @@ class CRM_Bpk_MergeTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\T
   }
 
   /**
-   * The bPKs are read with permission checks: without "access all custom data"
-   * they are empty, and the merge is allowed.
+   * The check doesn't depend on access to custom data.
    */
   public function testMergeFormWithoutAccessToCustomData(): void {
     $firstId = $this->createIndividual();
@@ -102,7 +101,7 @@ class CRM_Bpk_MergeTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\T
 
     $form = $this->validateMergeForm($firstId, $secondId);
 
-    $this->assertArrayNotHasKey('_qf_default', $form->_errors);
+    $this->assertArrayHasKey('_qf_default', $form->_errors);
   }
 
   private function validateMergeForm(int $firstId, int $secondId): CRM_Contact_Form_Merge {

@@ -40,7 +40,7 @@ class PreventMergingBpkContacts extends AutoSubscriber {
   }
 
   public static function getContactBpk(int $contactId): string {
-    $contact = \Civi\Api4\Contact::get(TRUE)
+    $contact = \Civi\Api4\Contact::get(FALSE)
       ->addSelect('bpk.bpk_extern')
       ->addWhere('id', '=', $contactId)
       ->setLimit(1)
