@@ -122,7 +122,7 @@ function bpk_civicrm_summaryActions( &$actions, $contactID ) {
       'ref'             => 'bpk-update',
       'key'             => 'bpk_update',
       'component'       => 'CiviContribute',
-      'href'            => CRM_Utils_System::url('civicrm/bpk/update', "cid={$contactID}"),
+      'href'            => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contactID),
       'class'           => 'no-popup',
       'permissions'     => array('edit all contacts')
     );
@@ -156,7 +156,7 @@ function bpk_civicrm_pageRun(&$page) {
     // add inline button to update BPK to summary view
     $contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
     CRM_Core_Resources::singleton()->addVars('bpk', array(
-      'resolve_url'  => CRM_Utils_System::url('civicrm/bpk/update', "cid={$contact_id}"),
+      'resolve_url'  => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contact_id),
       'bpk_group_id' => civicrm_api3('CustomGroup', 'getvalue', array('name' => 'bpk', 'return' => 'id'))
     ));
 

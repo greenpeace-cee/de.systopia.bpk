@@ -160,13 +160,13 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
   }
 
   public function testUpdatePageLooksUpContact(): void {
-    $this->loginWithPermissions(['access CiviCRM']);
+    $this->loginWithPermissions(['access CiviCRM', 'edit all contacts']);
     $szr = $this->useFakeSzr();
     $contactId = $this->createIndividual();
     $bpk = self::makeBpk('page');
     $szr->resolve($bpk, self::makeVbpk('page'));
 
-    $url = $this->renderRedirect('civicrm/bpk/update', ['cid' => $contactId]);
+    $url = $this->renderRedirect('civicrm/bpk/update', $this->getUpdateLinkParams($contactId));
 
     $this->assertStringContainsString('civicrm/contact/view', $url);
     $this->assertStringContainsString("cid={$contactId}", $url);
@@ -174,18 +174,50 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->assertSame([['BPK updated.', 'Success']], $this->getStatuses());
 
     $szr->fault('F230');
-    $this->renderRedirect('civicrm/bpk/update', ['cid' => $contactId]);
+    $this->renderRedirect('civicrm/bpk/update', $this->getUpdateLinkParams($contactId));
     $this->assertSame([['BPK update failed.', 'Failed']], $this->getStatuses());
   }
 
   public function testUpdatePageReportsErrors(): void {
-    $this->loginWithPermissions(['access CiviCRM']);
+    $this->loginWithPermissions(['access CiviCRM', 'edit all contacts']);
     $this->useFakeSzr();
     $contactId = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Organization', 'organization_name' => 'Org'])['id'];
 
-    $this->renderRedirect('civicrm/bpk/update', ['cid' => $contactId]);
+    $this->renderRedirect('civicrm/bpk/update', $this->getUpdateLinkParams($contactId));
 
     $this->assertSame([['BPK update failed: Contact needs at least first name, last name and birthday for bPK lookup.', 'Failed']], $this->getStatuses());
+  }
+
+  public function testUpdatePageNeedsSessionKey(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'edit all contacts']);
+    $szr = $this->useFakeSzr();
+    $contactId = $this->createIndividual();
+
+    foreach ([['cid' => $contactId], ['cid' => $contactId, 'key' => 'invalid']] as $params) {
+      try {
+        $this->renderRoute('civicrm/bpk/update', $params);
+        $this->fail('invalid key');
+      }
+      catch (CRM_Core_Exception $e) {
+        $this->assertSame(419, $e->getCode());
+      }
+    }
+    $this->assertSame([], $szr->getRequests());
+  }
+
+  public function testUpdatePageNeedsEditAllContacts(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'view all contacts']);
+    $szr = $this->useFakeSzr();
+    $contactId = $this->createIndividual();
+
+    try {
+      $this->renderRoute('civicrm/bpk/update', $this->getUpdateLinkParams($contactId));
+      $this->fail('access denied');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('You do not have permission to access this page.', $e->getMessage());
+    }
+    $this->assertSame([], $szr->getRequests());
   }
 
   public function testSettingsFormSavesSettings(): void {
@@ -385,6 +417,17 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     }
     $this->assertNotNull($e ?? NULL, 'page redirects');
     return html_entity_decode($e->errorData['url'] ?? '');
+  }
+
+  /**
+   * The parameters of the Update BPK link of the contact summary.
+   */
+  private function getUpdateLinkParams(int $contactId): array {
+    $actions = [];
+    CRM_Utils_Hook::summaryActions($actions, $contactId);
+    parse_str(parse_url(html_entity_decode($actions['bpk_update']['href']), PHP_URL_QUERY), $params);
+    unset($params['q']);
+    return $params;
   }
 
   /**
