@@ -144,7 +144,6 @@ function bpk_civicrm_navigationMenu(&$menu) {
     'operator'   => 'OR',
     'separator'  => 0,
   ));
-  _bpk_civix_navigationMenu($menu);
 }
 
 /**
