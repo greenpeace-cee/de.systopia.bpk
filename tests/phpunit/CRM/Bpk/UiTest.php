@@ -327,9 +327,6 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->assertSame([['BPKs for 2 contacts reset', 'Success']], $this->getStatuses());
   }
 
-  /**
-   * The "Submit Postal Code" option has no effect.
-   */
   public function testResolveTaskLooksUpEachContact(): void {
     $szr = $this->useFakeSzr();
     $contactId = $this->createIndividual();
@@ -343,7 +340,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $bpk = self::makeBpk('task');
     $szr->resolve($bpk, self::makeVbpk('task'));
 
-    $this->runTask(CRM_Bpk_Form_Task_Resolve::class, [$contactId, $organizationId], ['postal_code' => 1]);
+    $this->runTask(CRM_Bpk_Form_Task_Resolve::class, [$contactId, $organizationId], []);
 
     $this->assertSame([NULL], array_column($szr->getLookups(), 'PostalCode'));
     $this->assertSame($bpk, $this->getBpkRow($contactId)['bpk_extern']);

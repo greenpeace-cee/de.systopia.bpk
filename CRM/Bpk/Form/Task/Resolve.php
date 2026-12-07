@@ -37,33 +37,18 @@ class CRM_Bpk_Form_Task_Resolve extends CRM_Contact_Form_Task {
     CRM_Utils_System::setTitle(E::ts('Look up BPKs for %1 contacts',
       array(1 => count($this->_contactIds))));
 
-    $config = CRM_Bpk_Config::singleton();
-
-    // YEAR selector
-    $this->addElement('checkbox',
-                      'postal_code',
-                      E::ts('Submit Postal Code'));
-
-
     CRM_Core_Form::addDefaultButtons(E::ts("Query BPKs"));
   }
 
 
   function postProcess() {
-    $values = $this->exportValues();
-
-    // generate parameters
     $total_count  = count($this->_contactIds);
     $failed_count = 0;
-    $lookup_params = array(
-      'postal_code' => !empty($values['postal_code'])
-    );
 
     // now query each contact individually
     foreach ($this->_contactIds as $contact_id) {
       try {
-        $lookup_params['contact_id'] = $contact_id;
-        CRM_Bpk_Lookup::doSoapLookup($lookup_params);
+        CRM_Bpk_Lookup::doSoapLookup(['contact_id' => $contact_id]);
       } catch (Exception $e) {
         $failed_count += 1;
       }

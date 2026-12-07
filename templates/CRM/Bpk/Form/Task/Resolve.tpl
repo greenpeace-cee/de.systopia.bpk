@@ -13,10 +13,4 @@
 | written permission from the original author(s).        |
 +-------------------------------------------------------*}
 
-<div class="crm-section">
-  <div class="label">{$form.postal_code.label}</div>
-  <div class="content">{$form.postal_code.html}</div>
-  <div class="clear"></div>
-</div>
-
 {include file="CRM/common/formButtons.tpl" location="bottom"}
