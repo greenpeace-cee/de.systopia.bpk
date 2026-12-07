@@ -274,9 +274,8 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
     $this->assertSame('Duplicate BPKs!', $status[0]['title']);
     $this->assertStringStartsWith('There are still 1 duplicates (identical BPK) in the system. Please resolve these first: <ul><li>', $status[0]['text']);
     $this->assertStringContainsString('<code>' . self::makeBpk('Twin') . "</code> ({$first}, {$second})", $status[0]['text']);
-    // the merge link starts with fixed contact IDs; the last ones count
     $this->assertMatchesRegularExpression(
-      "#<a href=\"[^\"]*civicrm/contact/merge(\\?|&amp;)reset=1&amp;cid=13&amp;oid=592557&amp;cid={$first}&amp;oid={$second}\" target=\"_blank\"#",
+      "#<a href=\"[^\"]*civicrm/contact/merge(\\?|&amp;)reset=1&amp;cid={$first}&amp;oid={$second}\" target=\"_blank\"#",
       $status[0]['text']
     );
     $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_bmfsa_submission'));

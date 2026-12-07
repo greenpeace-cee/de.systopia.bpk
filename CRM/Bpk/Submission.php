@@ -520,7 +520,7 @@ class CRM_Bpk_Submission {
       $dupe = ['bpk_extern' => $query->bpk_extern, 'contacts' => implode(', ', $contact_ids)];
       // include merge link if it's a pair
       if (count($contact_ids) == 2) {
-        $dupe['url'] = CRM_Utils_System::url('/civicrm/contact/merge?reset=1&cid=13&oid=592557', ['cid' => min($contact_ids), 'oid' => max($contact_ids)], TRUE);
+        $dupe['url'] = CRM_Utils_System::url('civicrm/contact/merge', ['reset' => 1, 'cid' => min($contact_ids), 'oid' => max($contact_ids)], TRUE);
       }
       $dupes[] = $dupe;
     }
