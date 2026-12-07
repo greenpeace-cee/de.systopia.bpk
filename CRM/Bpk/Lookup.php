@@ -79,7 +79,7 @@ abstract class CRM_Bpk_Lookup {
       (bpk_group.status = 3 AND (bpk_extern = '' OR bpk_extern IS NULL OR bpk_group.vbpk = '' OR bpk_group.vbpk IS NULL))";
     // BPKs with status=Error and retryable error code
     $status_error_clause = "bpk_group.status = 5 AND (bpk_group.error_code = 'XXXX' OR bpk_group.error_code LIKE 'F5%')";
-    $retry_interval_days = Civi::settings()->get('bpk_lookup_retry_interval') ?? 90;
+    $retry_interval_days = (int) Civi::settings()->get('bpk_lookup_retry_interval');
     // BPK is not Resolved/Manual and lookup_date is older than bpk_lookup_retry_interval
     $retry_clause = "bpk_group.status <> 3 AND bpk_group.status <> 2 AND (bpk_group.lookup_date IS NULL OR bpk_group.lookup_date <= NOW() - INTERVAL {$retry_interval_days} DAY)";
 

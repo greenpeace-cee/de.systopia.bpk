@@ -47,7 +47,7 @@ class CRM_Bpk_Config {
    * @return array
    */
   public function getSettings() {
-    $settings = CRM_Core_BAO_Setting::getItem('de.systopia.bpk', 'bpk_settings');
+    $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
       // TODO: defaults
       return array(
@@ -69,7 +69,7 @@ class CRM_Bpk_Config {
   }
 
   public function getSoapHeaderSettings() {
-    $settings = CRM_Core_BAO_Setting::getItem('de.systopia.bpk', 'bpk_settings');
+    $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
       return array();
     }
@@ -92,7 +92,7 @@ class CRM_Bpk_Config {
    * @param $settings array
    */
   public function setSettings($settings) {
-    CRM_Core_BAO_Setting::setItem($settings, 'de.systopia.bpk', 'bpk_settings');
+    Civi::settings()->set('bpk_settings', $settings);
   }
 
   /**
