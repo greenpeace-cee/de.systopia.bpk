@@ -273,21 +273,6 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
   }
 
   /**
-   * The "Request Limit" of the settings form has no effect: the default is 200.
-   */
-  public function testLimitSettingIsIgnored(): void {
-    $szr = $this->useFakeSzr();
-    $this->setBpkSettings(['limit' => '1']);
-    for ($i = 0; $i < 3; $i++) {
-      $this->createIndividual(['first_name' => "Contact{$i}"]);
-    }
-
-    $this->callAPISuccess('Bpk', 'lookup', []);
-
-    $this->assertCount(3, $szr->getRequests());
-  }
-
-  /**
    * A fault code that isn't an option of the error code field stops the run:
    * saving the result fails. The contact keeps its record.
    */

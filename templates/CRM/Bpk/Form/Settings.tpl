@@ -47,11 +47,6 @@
 
 <div class="crm-section bpk bpk-lookup">
     <div class="crm-section">
-        <div class="label">{$form.limit.label}</div>
-        <div class="content">{$form.limit.html}</div>
-        <div class="clear"></div>
-    </div>
-    <div class="crm-section">
         <div class="label">{$form.soap_server_url.label}</div>
         <div class="content">{$form.soap_server_url.html}</div>
         <div class="clear"></div>

@@ -51,15 +51,6 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       array("class" => "huge")
     );
 
-    // add form elements
-    // TODO: Make the form fields longer/larger
-    $this->add(
-      'text',
-      'limit',
-      E::ts('Request Limit'),
-      TRUE
-    );
-
     $this->add(
         'text',
         'soap_server_url',
@@ -155,7 +146,6 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       return array(
         'fasttype',
         'fastnr',
-        'limit',
         'soap_server_url',
         'soap_header_namespace',
         'soap_header_participantId',

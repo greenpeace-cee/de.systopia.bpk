@@ -51,7 +51,6 @@ class CRM_Bpk_Config {
     if (!$settings) {
       // TODO: defaults
       return array(
-        'limit'                 => $this->limit,
         'key'                   => 'enter key here',
         'soap_header_namespace' => "http://egov.gv.at/pvp1.xsd",
         'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR");
@@ -61,7 +60,7 @@ class CRM_Bpk_Config {
   }
 
   /**
-   * get the default limit for bpk-requests per MINUTE
+   * The number of contacts a lookup run processes, unless the run sets a limit
    * @return int
    */
   public function getDefaultLimit() {

@@ -196,7 +196,6 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
       'exclude_groups' => [(string) $groupId],
       'fastnr' => '987654321',
       'fasttype' => 'SO',
-      'limit' => '50',
       'soap_server_url' => 'https://example.org/szr',
       'soap_header_namespace' => 'http://egov.gv.at/pvp1.xsd',
       'soap_header_participantId' => 'participant',

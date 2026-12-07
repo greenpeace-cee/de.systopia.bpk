@@ -48,7 +48,7 @@ function _civicrm_api3_bpk_lookup_spec(&$params) {
     'api.required' => 0,
     'type'         => CRM_Utils_Type::T_INT,
     'title'        => 'Query Limit',
-    'description'  => 'Will restrict the maximum number of contacts to be looked up. Will default to the extension\'s setting',
+    'description'  => 'Maximum number of contacts to look up (default: 200)',
     );
   $params['contact_id'] = array(
     'name'         => 'contact_id',
