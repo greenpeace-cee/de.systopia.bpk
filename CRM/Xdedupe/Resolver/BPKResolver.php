@@ -77,7 +77,7 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     // ONLY _one_ of the contacts has a valid BPK record => we can act
     if (count($valid_bpk_records) > 0) {
       // if main contact has a valid BPK, prefer that contact
-      $contact_id_with_valid_bpk = isset($valid_bpk_records[$main_contact_id]) ? $main_contact_id : reset(array_keys($valid_bpk_records));
+      $contact_id_with_valid_bpk = isset($valid_bpk_records[$main_contact_id]) ? $main_contact_id : array_key_first($valid_bpk_records);
 
       // delete all other records and
       // set first name, last name and birth date to the one with the BPK
