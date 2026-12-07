@@ -219,8 +219,8 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
 
     [$output, $exited] = $this->capture(function () {
       $form = $this->getTestForm(CRM_Bpk_Form_AnnualSubmission::class, ['year' => '2024'])->processForm();
-      // 6.21's form wrapper keeps an exit from postProcess(); 5.69's throws it
-      if (method_exists($form, 'getException') && $form->getException()) {
+      // the form wrapper keeps an exit from postProcess()
+      if ($form->getException()) {
         throw $form->getException();
       }
     });
