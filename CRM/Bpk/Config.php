@@ -133,7 +133,7 @@ class CRM_Bpk_Config {
    */
   public function getFastnr() {
     $settings = $this->getSettings();
-    return CRM_Utils_Array::value('fastnr', $settings, '');
+    return $settings['fastnr'] ?? '';
   }
 
   /**
@@ -141,7 +141,7 @@ class CRM_Bpk_Config {
    */
   public function getOrgType() {
     $settings = $this->getSettings();
-    return CRM_Utils_Array::value('fasttype', $settings, '');
+    return $settings['fasttype'] ?? '';
   }
 
   /**

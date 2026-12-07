@@ -184,7 +184,7 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     $bpk_field = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_extern');
     $known_value = NULL;
     foreach ($all_records as $record) {
-      $value = CRM_Utils_Array::value($bpk_field, $record);
+      $value = $record[$bpk_field] ?? NULL;
       if ($known_value === NULL) {
         $known_value = $value;
       } else {

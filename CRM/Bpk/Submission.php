@@ -219,7 +219,7 @@ class CRM_Bpk_Submission {
 
     // open ZIP output stream
     $zip_stream = new ZipArchive();
-    if ($zip_stream->open($zip_tmp_file, ZipArchive::CREATE)!==TRUE) {
+    if ($zip_stream->open($zip_tmp_file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== TRUE) {
       throw new Exception("Cannot open zip output stream", 1);
     }
 
@@ -300,7 +300,6 @@ class CRM_Bpk_Submission {
     $submission->wrapup($writer, $zip_stream);
 
     // clean up
-    $data->free();
     $zip_stream->close();
 
     // dump the data

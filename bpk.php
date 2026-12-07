@@ -56,7 +56,6 @@ function bpk_civicrm_searchTasks($objectType, &$tasks) {
 function bpk_civicrm_config(&$config) {
   _bpk_civix_civicrm_config($config);
 
-  require_once 'CRM/Xdedupe/Resolver/BPKSubscriber.php';
   \Civi::dispatcher()->addSubscriber(new CRM_Xdedupe_Resolver_BPKSubscriber());
 }
 
@@ -86,7 +85,6 @@ function bpk_civicrm_postInstall() {
 function bpk_civicrm_enable() {
   _bpk_civix_civicrm_enable();
 
-  require_once 'CRM/Bpk/CustomData.php';
   $customData = new CRM_Bpk_CustomData('de.systopia.bpk');
   $customData->syncOptionGroup(__DIR__ . '/resources/bpk_error_code_option_group.json');
   $customData->syncOptionGroup(__DIR__ . '/resources/bpk_status_option_group.json');
@@ -202,7 +200,7 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
     || $formName === 'CRM_Contact_Form_Inline_Demographics'
   ) {
     $form_values = $form->exportValues();
-    $contact_id = $form->_contactId;
+    $contact_id = $form->getContactID();
 
     $contact = Api4\Contact::get(FALSE)
       ->addSelect(

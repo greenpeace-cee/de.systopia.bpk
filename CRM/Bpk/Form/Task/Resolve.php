@@ -15,7 +15,6 @@
 +--------------------------------------------------------*/
 
 use CRM_Bpk_ExtensionUtil as E;
-require_once 'CRM/Core/Form.php';
 
 /**
  * Form controller class
