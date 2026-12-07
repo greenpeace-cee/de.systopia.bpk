@@ -341,8 +341,6 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
    */
   private function capture(callable $code): array {
     $this->assertFalse(headers_sent());
-    // as in a new request
-    self::resetStatics(CRM_Bpk_Submission::class, ['_cleanupSQLs' => [], '_cleanupFiles' => []]);
     ob_start();
     try {
       $code();

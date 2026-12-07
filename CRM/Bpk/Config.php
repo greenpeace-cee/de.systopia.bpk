@@ -21,8 +21,6 @@ use CRM_Bpk_ExtensionUtil as E;
  */
 class CRM_Bpk_Config {
 
-  private static $singleton = NULL;
-
   // default limit
   private $limit = 200;
   private $id_counter = 0;
@@ -35,10 +33,10 @@ class CRM_Bpk_Config {
    * get the config instance
    */
   public static function singleton() {
-    if (self::$singleton === NULL) {
-      self::$singleton = new CRM_Bpk_Config();
+    if (!isset(\Civi::$statics[__CLASS__]['singleton'])) {
+      \Civi::$statics[__CLASS__]['singleton'] = new CRM_Bpk_Config();
     }
-    return self::$singleton;
+    return \Civi::$statics[__CLASS__]['singleton'];
   }
 
   /**

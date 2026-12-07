@@ -40,17 +40,13 @@ class CRM_Bpk_DataLogic {
   const STATUS_ERROR    = BPK_STATUS_ERROR;
   const STATUS_AMBIG    = BPK_STATUS_AMBIG;
 
-  protected static $bpk_group_id    = NULL;
-  protected static $recursion       = FALSE;
-  protected static $reset_recursion = FALSE;
-  protected static $scheduled_reset = NULL;
   /**
    * detect relevant changes and
    *  reset BPK
    */
   public static function processContactPreHook($op, $id, &$params) {
     if (empty($id)) return;
-    if (isset(self::$scheduled_reset)) return;
+    if (isset(\Civi::$statics[__CLASS__]['scheduled_reset'])) return;
     if (!in_array($op, ['create', 'edit'])) return;
     if (!self::hasRelevantChanges($id, $params)) return;
 
@@ -67,7 +63,7 @@ class CRM_Bpk_DataLogic {
 
     CRM_Bpk_CustomData::resolveCustomFields($reset);
 
-    self::$scheduled_reset = $reset;
+    \Civi::$statics[__CLASS__]['scheduled_reset'] = $reset;
   }
 
   /**
@@ -112,12 +108,12 @@ class CRM_Bpk_DataLogic {
    * send any pending BPK request
    */
   public static function sendPendingBPKRequests() {
-    if (self::$scheduled_reset) {
-      if (self::$reset_recursion) return; // avoid catching own reset
-      self::$reset_recursion = TRUE;
-      civicrm_api3('Contact', 'create', self::$scheduled_reset);
-      self::$scheduled_reset = NULL;
-      self::$reset_recursion = FALSE;
+    if (!empty(\Civi::$statics[__CLASS__]['scheduled_reset'])) {
+      if (!empty(\Civi::$statics[__CLASS__]['reset_recursion'])) return; // avoid catching own reset
+      \Civi::$statics[__CLASS__]['reset_recursion'] = TRUE;
+      civicrm_api3('Contact', 'create', \Civi::$statics[__CLASS__]['scheduled_reset']);
+      \Civi::$statics[__CLASS__]['scheduled_reset'] = NULL;
+      \Civi::$statics[__CLASS__]['reset_recursion'] = FALSE;
     }
   }
 
@@ -125,7 +121,7 @@ class CRM_Bpk_DataLogic {
    * process the CUSTOM data hook
    */
   public static function processCustomHook($op, $groupID, $entityID, &$params) {
-    if (self::$recursion) return; // protect agains recursion
+    if (!empty(\Civi::$statics[__CLASS__]['recursion'])) return; // protect agains recursion
 
     // check if the groupID is ours
     if ($groupID == self::getBpkGroupID()) {
@@ -176,10 +172,10 @@ class CRM_Bpk_DataLogic {
 
       // execute the update
       if (!empty($update)) {
-        self::$recursion = TRUE;
+        \Civi::$statics[__CLASS__]['recursion'] = TRUE;
         $update['id'] = $entityID;
         civicrm_api3('Contact', 'create', $update);
-        self::$recursion = FALSE;
+        \Civi::$statics[__CLASS__]['recursion'] = FALSE;
       }
     }
   }
@@ -192,13 +188,13 @@ class CRM_Bpk_DataLogic {
    *   API3 Contact.create parameters
    */
   public static function saveAsGiven(array $params): void {
-    $recursion = self::$recursion;
-    self::$recursion = TRUE;
+    $recursion = \Civi::$statics[__CLASS__]['recursion'] ?? FALSE;
+    \Civi::$statics[__CLASS__]['recursion'] = TRUE;
     try {
       civicrm_api3('Contact', 'create', $params);
     }
     finally {
-      self::$recursion = $recursion;
+      \Civi::$statics[__CLASS__]['recursion'] = $recursion;
     }
   }
 
@@ -233,10 +229,10 @@ class CRM_Bpk_DataLogic {
    * get the ID of the bpk group
    */
   public static function getBpkGroupID() {
-    if (self::$bpk_group_id === NULL) {
-      self::$bpk_group_id = civicrm_api3('CustomGroup', 'getvalue', array('name' => 'bpk', 'return' => 'id'));
+    if (!isset(\Civi::$statics[__CLASS__]['bpk_group_id'])) {
+      \Civi::$statics[__CLASS__]['bpk_group_id'] = civicrm_api3('CustomGroup', 'getvalue', array('name' => 'bpk', 'return' => 'id'));
     }
-    return self::$bpk_group_id;
+    return \Civi::$statics[__CLASS__]['bpk_group_id'];
   }
 
   /**

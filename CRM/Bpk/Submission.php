@@ -21,9 +21,6 @@ use CRM_Bpk_ExtensionUtil as E;
  */
 class CRM_Bpk_Submission {
 
-  private static $_cleanupSQLs  = array();
-  private static $_cleanupFiles = array();
-
   protected $submission_id;
   protected $amount;
   protected $reference;
@@ -155,7 +152,7 @@ class CRM_Bpk_Submission {
     $zip_stream->addFile($this->getTmpFile(), $this->getFileName());
 
     // remove file
-    self::$_cleanupFiles[] = $this->getTmpFile();
+    \Civi::$statics[__CLASS__]['cleanupFiles'][] = $this->getTmpFile();
   }
 
 
@@ -164,15 +161,16 @@ class CRM_Bpk_Submission {
    */
   protected static function cleanup() {
     // clean DB
-    foreach (self::$_cleanupSQLs as $cleanupQuery) {
+    foreach (\Civi::$statics[__CLASS__]['cleanupSQLs'] ?? [] as $cleanupQuery) {
       CRM_Core_DAO::executeQuery($cleanupQuery);
     }
-    self::$_cleanupSQLs = array();
+    \Civi::$statics[__CLASS__]['cleanupSQLs'] = [];
 
     // clean tmp files
-    foreach (self::$_cleanupFiles as $file) {
+    foreach (\Civi::$statics[__CLASS__]['cleanupFiles'] ?? [] as $file) {
       unlink($file);
     }
+    \Civi::$statics[__CLASS__]['cleanupFiles'] = [];
   }
 
 
@@ -483,9 +481,9 @@ class CRM_Bpk_Submission {
     ;";
 
     // add cleanup
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$last_submission_link}`;";
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$eligible_donations}`;";
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$excluded_contacts}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$last_submission_link}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$eligible_donations}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$excluded_contacts}`;";
 
     return self::run($sql_query, $year);
   }

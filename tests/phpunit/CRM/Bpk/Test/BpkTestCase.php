@@ -124,23 +124,12 @@ abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase impl
   public function setUp(): void {
     parent::setUp();
     $this->requestUri = $_SERVER['REQUEST_URI'] ?? NULL;
-    self::resetStatics(CRM_Bpk_Config::class, ['singleton' => NULL]);
-    self::resetStatics(CRM_Bpk_DataLogic::class, [
-      'bpk_group_id' => NULL,
-      'recursion' => FALSE,
-      'reset_recursion' => FALSE,
-      'scheduled_reset' => NULL,
-    ]);
     self::resetStatics(CRM_Bpk_CustomData::class, [
       'custom_group2name' => NULL,
       'custom_group2table_name' => NULL,
       'custom_group_cache' => [],
       'custom_group_spec_cache' => [],
       'custom_field_cache' => [],
-    ]);
-    self::resetStatics(CRM_Bpk_Submission::class, [
-      '_cleanupSQLs' => [],
-      '_cleanupFiles' => [],
     ]);
     if (self::$szr) {
       self::$szr->reset();
