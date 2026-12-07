@@ -71,10 +71,10 @@ abstract class CRM_Bpk_Lookup {
     // BPKs with status=Unknown
     $status_unknown_clause = "bpk_group.status IS NULL OR bpk_group.status = 1 OR bpk_group.status = ''";
     // BPKs with either:
-    // - status<>Resolved but bpk_extern or vbpk is set
+    // - status other than Resolved or Manual but bpk_extern or vbpk is set
     // - status=Resolved but either bpk_extern or vbpk is not set
     $invalid_state_clause = "
-      (bpk_group.status <> 3 AND (bpk_extern <> '' OR bpk_group.vbpk <> ''))
+      (bpk_group.status NOT IN (2, 3) AND (bpk_extern <> '' OR bpk_group.vbpk <> ''))
       OR
       (bpk_group.status = 3 AND (bpk_extern = '' OR bpk_extern IS NULL OR bpk_group.vbpk = '' OR bpk_group.vbpk IS NULL))";
     // BPKs with status=Error and retryable error code

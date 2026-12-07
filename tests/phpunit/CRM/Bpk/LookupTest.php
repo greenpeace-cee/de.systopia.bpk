@@ -207,7 +207,6 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
       'StatusEmpty' => [1, ['status' => '']],
       // priority 2: status and bPK don't match
       'NoMatchWithBpk' => [2, ['status' => 4, 'bpk_extern' => $bpk, 'lookup_date' => $recent]],
-      'ManualWithBpk' => [2, ['status' => 2, 'bpk_extern' => $bpk, 'vbpk' => $vbpk, 'lookup_date' => $recent]],
       'ResolvedWithoutVbpk' => [2, ['status' => 3, 'bpk_extern' => $bpk, 'vbpk' => '', 'lookup_date' => $recent]],
       // priority 3: retryable errors
       'InternalError' => [3, ['status' => 5, 'error_code' => 'XXXX', 'lookup_date' => $recent]],
@@ -218,6 +217,7 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
       'NoMatchNeverLookedUp' => [4, ['status' => 4]],
       // not eligible
       'Resolved' => [NULL, ['status' => 3, 'bpk_extern' => $bpk, 'vbpk' => $vbpk, 'lookup_date' => $old]],
+      'ManualWithBpk' => [NULL, ['status' => 2, 'bpk_extern' => $bpk, 'vbpk' => $vbpk, 'lookup_date' => $old]],
       'ManualWithoutBpk' => [NULL, ['status' => 2, 'lookup_date' => $old]],
       'RecentNoMatch' => [NULL, ['status' => 4, 'lookup_date' => $recent]],
       'RecentAmbiguous' => [NULL, ['status' => 6, 'error_code' => 'F231', 'lookup_date' => $recent]],
