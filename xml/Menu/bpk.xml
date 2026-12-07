@@ -18,7 +18,7 @@
     <path>civicrm/bmf/submissions</path>
     <page_callback>CRM_Bpk_Page_SubmissionTab</page_callback>
     <title>SubmissionTab</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviContribute</access_arguments>
   </item>
   <item>
     <path>civicrm/bpk/update</path>

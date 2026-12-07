@@ -99,7 +99,7 @@ function bpk_civicrm_enable() {
  * Will inject the BMF Submissions tab
  */
 function bpk_civicrm_tabset($tabsetName, &$tabs, $context) {
-  if ($tabsetName == 'civicrm/contact/view' && !empty($context['contact_id'])) {
+  if ($tabsetName == 'civicrm/contact/view' && !empty($context['contact_id']) && CRM_Core_Permission::check('access CiviContribute')) {
     // ADD BMF Submissions tab as a new tab
     $params = [];
     $params['contact_id'] = $context['contact_id'];

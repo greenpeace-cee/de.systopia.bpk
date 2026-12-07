@@ -14,6 +14,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
   use FormTrait;
 
   public function testContactTabCountsSubmissionRecords(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'access CiviContribute']);
     $contactId = $this->createIndividual();
     $submissionId = $this->addSubmission(2024, 'GP-240101-001');
     $this->addRecord($submissionId, $contactId, 2024, 1, 100);
@@ -29,8 +30,16 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->assertStringContainsString("cid={$contactId}", html_entity_decode($tab['url']));
   }
 
+  public function testContactTabNeedsAccessCiviContribute(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'view all contacts']);
+    $tabs = [];
+    CRM_Utils_Hook::tabset('civicrm/contact/view', $tabs, ['contact_id' => $this->createIndividual()]);
+
+    $this->assertNotContains('bmfsa', array_column($tabs, 'id'));
+  }
+
   public function testSubmissionTabShowsRecordsAndExclusions(): void {
-    $this->loginWithPermissions(['access CiviCRM']);
+    $this->loginWithPermissions(['access CiviCRM', 'access CiviContribute']);
     $contactId = $this->createIndividual();
     $groupId = (int) $this->callAPISuccess('Group', 'create', ['title' => 'Tax Exclusion'])['id'];
     $this->callAPISuccess('Group', 'create', ['title' => 'Other Exclusion']);
@@ -79,7 +88,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
   }
 
   public function testSubmissionTabWithoutSubmissionsOrExclusions(): void {
-    $this->loginWithPermissions(['access CiviCRM']);
+    $this->loginWithPermissions(['access CiviCRM', 'access CiviContribute']);
     $contactId = $this->createIndividual();
     $groupId = (int) $this->callAPISuccess('Group', 'create', ['title' => 'Tax Exclusion'])['id'];
     $this->setBpkSettings(['exclude_groups' => [(string) $groupId]]);
@@ -91,8 +100,8 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->assertStringContainsString('This contact currently has no further individual exclusions via activity.', $html);
   }
 
-  public function testSubmissionTabNeedsAccessCiviCrm(): void {
-    $this->loginWithPermissions([]);
+  public function testSubmissionTabNeedsAccessCiviContribute(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'view all contacts']);
     $contactId = $this->createIndividual();
 
     try {
