@@ -8,7 +8,7 @@ use Civi\Api4\Contact;
  *
  * @group headless
  */
-class CRM_Bpk_DataLogicTest extends CRM_Bpk_Test_BpkTestCase {
+class CRM_Bpk_DataLogicTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\TransactionalInterface {
 
   private const RESOLVED_ROW = [
     'bpk_extern' => 'hvfkN/qlp/zhXR3cuerq6jd2Z7g=',

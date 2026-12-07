@@ -5,7 +5,7 @@
  *
  * @group headless
  */
-class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase {
+class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\TransactionalInterface {
 
   public function testLookupSendsPersonAndCredentials(): void {
     $szr = $this->useFakeSzr();

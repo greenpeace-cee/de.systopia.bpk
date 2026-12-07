@@ -9,7 +9,7 @@ use Civi\Test\FormWrapper;
  *
  * @group headless
  */
-class CRM_Bpk_ValidateFormTest extends CRM_Bpk_Test_BpkTestCase {
+class CRM_Bpk_ValidateFormTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\TransactionalInterface {
 
   use FormTrait;
 

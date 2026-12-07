@@ -7,7 +7,7 @@ use Civi\Api4\Contact;
  *
  * @group headless
  */
-class CRM_Bpk_XdedupeResolverTest extends CRM_Bpk_Test_BpkTestCase {
+class CRM_Bpk_XdedupeResolverTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\TransactionalInterface {
 
   private const RESOLVER = 'CRM_Xdedupe_Resolver_BPKResolver';
 

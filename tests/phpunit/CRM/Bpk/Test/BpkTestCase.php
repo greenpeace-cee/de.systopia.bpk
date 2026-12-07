@@ -1,7 +1,6 @@
 <?php
 
 use Civi\Test\HeadlessInterface;
-use Civi\Test\TransactionalInterface;
 
 /**
  * Base class for headless bpk tests.
@@ -13,9 +12,12 @@ use Civi\Test\TransactionalInterface;
  * bPK lookups go to a fake SZR (CRM_Bpk_Test_FakeSzr), configured in the
  * extension's settings.
  *
+ * Test classes implement TransactionalInterface unless the code under test
+ * runs DDL (which commits the transaction).
+ *
  * @group headless
  */
-abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase implements HeadlessInterface, TransactionalInterface {
+abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase implements HeadlessInterface {
 
   use \Civi\Test\Api3TestTrait;
 
