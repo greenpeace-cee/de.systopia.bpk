@@ -211,7 +211,7 @@ abstract class CRM_Bpk_Lookup {
       'bpk.bpk_lookup_date' => date('YmdHis')
     );
     CRM_Bpk_CustomData::resolveCustomFields($update);
-    civicrm_api3('Contact', 'create', $update);
+    CRM_Bpk_DataLogic::saveAsGiven($update);
   }
 
   /**
@@ -227,6 +227,6 @@ abstract class CRM_Bpk_Lookup {
       'bpk.bpk_error_note' => 'reset: ' . date('Y-m-d'),
     );
     CRM_Bpk_CustomData::resolveCustomFields($update);
-    civicrm_api3('Contact', 'create', $update);
+    CRM_Bpk_DataLogic::saveAsGiven($update);
   }
 }

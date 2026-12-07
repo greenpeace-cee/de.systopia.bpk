@@ -76,13 +76,12 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
   }
 
   /**
-   * Error results of the SZR, as stored. The bPK fields are cleared; the error
-   * note (and the code of "no match") is cleared by the extension's custom
-   * data hook right after the lookup stored it.
+   * Error results of the SZR, as stored: the bPK fields are cleared, the error
+   * code and message are kept.
    */
   public static function faultProvider(): array {
     return [
-      'no match' => ['F230', '4', ''],
+      'no match' => ['F230', '4', 'F230'],
       'ambiguous' => ['F231', '6', 'F231'],
       'other SZR error' => ['F401', '5', 'F401'],
       'retryable SZR error' => ['F500', '5', 'F500'],
@@ -111,7 +110,7 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
     $this->assertSame('', (string) $row['vbpk']);
     $this->assertSame($expectedStatus, $row['status']);
     $this->assertSame($expectedErrorCode, (string) $row['error_code']);
-    $this->assertSame('', (string) $row['error_note']);
+    $this->assertSame("Fault {$code}", $row['error_note']);
     $this->assertGreaterThanOrEqual($before, $row['lookup_date']);
   }
 

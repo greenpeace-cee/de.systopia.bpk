@@ -185,6 +185,24 @@ class CRM_Bpk_DataLogic {
   }
 
   /**
+   * Save bPK fields as given: the fields processCustomHook() clears on edits
+   * are kept, e.g. the error code and note of a lookup.
+   *
+   * @param array $params
+   *   API3 Contact.create parameters
+   */
+  public static function saveAsGiven(array $params): void {
+    $recursion = self::$recursion;
+    self::$recursion = TRUE;
+    try {
+      civicrm_api3('Contact', 'create', $params);
+    }
+    finally {
+      self::$recursion = $recursion;
+    }
+  }
+
+  /**
    * get a vale from the custom data blob
    */
   protected static function getCustomValue($col_name, $customData) {

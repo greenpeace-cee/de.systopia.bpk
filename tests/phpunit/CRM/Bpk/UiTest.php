@@ -244,10 +244,6 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->assertSame(($year - 6) . ' - Submission period expired', $options[$year - 6]);
   }
 
-  /**
-   * The note "reset: <date>" the task writes is cleared by the custom data
-   * hook for status "unknown".
-   */
   public function testResetTaskResetsBpks(): void {
     $contactIds = [$this->createIndividual(), $this->createIndividual()];
     foreach ($contactIds as $contactId) {
@@ -267,7 +263,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
         'vbpk' => '',
         'status' => '1',
         'error_code' => '',
-        'error_note' => '',
+        'error_note' => 'reset: ' . date('Y-m-d'),
         'lookup_date' => '2026-01-01 10:00:00',
       ], array_map('strval', $this->getBpkRow($contactId)));
     }
