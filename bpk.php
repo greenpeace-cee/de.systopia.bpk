@@ -116,7 +116,7 @@ function bpk_civicrm_tabset($tabsetName, &$tabs, $context) {
  * Add a 'update BPK' action
  */
 function bpk_civicrm_summaryActions( &$actions, $contactID ) {
-  $actions['sepa_contribution'] = array(
+  $actions['bpk_update'] = array(
       'title'           => ts('Update BPK'),
       'weight'          => 50,
       'ref'             => 'bpk-update',

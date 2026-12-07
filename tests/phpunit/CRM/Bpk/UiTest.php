@@ -110,8 +110,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     CRM_Utils_Hook::summaryActions($actions, $contactId);
 
     $action = $this->findBy($actions, 'ref', 'bpk-update');
-    // a key that isn't specific to the extension
-    $this->assertSame($action, $actions['sepa_contribution']);
+    $this->assertSame($action, $actions['bpk_update']);
     $this->assertSame('Update BPK', $action['title']);
     $this->assertSame(['edit all contacts'], $action['permissions']);
     $this->assertStringContainsString('civicrm/bpk/update', $action['href']);
