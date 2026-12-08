@@ -21,10 +21,4 @@ use CRM_Bpk_ExtensionUtil as E;
  */
 class CRM_Bpk_Upgrader extends CRM_Extension_Upgrader_Base {
 
-  /**
-   * Install data stuctures
-   */
-  public function install() {
-    $this->executeSqlFile('sql/bmfsa_submission_create.sql');
-  }
 }
