@@ -184,19 +184,6 @@ abstract class CRM_Bpk_Lookup {
    */
   protected abstract function getBpkResult($contact);
 
-  /*
-   * get a set of contact; limit is 200/min
-   *
-   * Request shall only be executed on contact at a time though
-   */
-  protected function getBpkMultiResult($contacts) {
-    // todo: implement as loop, but override in subclass
-    foreach ($contacts as $contact) {
-      $result = $this->getBpkResult($contact);
-
-    }
-  }
-
   /**
    * Store result in contact
    */

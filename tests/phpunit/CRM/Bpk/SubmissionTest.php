@@ -42,7 +42,6 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
       'reference_salt' => self::SALT,
       'exclude_groups' => [],
     ]);
-    $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
   }
 
   public function tearDown(): void {
@@ -52,7 +51,6 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
       $this->callAPISuccess('Group', 'delete', ['id' => $groupId]);
     }
     Civi::settings()->set('bpk_settings', $this->previousSettings);
-    unset($_SERVER['HTTP_USER_AGENT']);
     parent::tearDown();
   }
 

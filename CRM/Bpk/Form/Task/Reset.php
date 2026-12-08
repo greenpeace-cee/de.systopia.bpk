@@ -37,8 +37,6 @@ class CRM_Bpk_Form_Task_Reset extends CRM_Contact_Form_Task {
     CRM_Utils_System::setTitle(E::ts('Reset BPKs for %1 contacts',
       array(1 => count($this->_contactIds))));
 
-    $config = CRM_Bpk_Config::singleton();
-
     CRM_Core_Form::addDefaultButtons(E::ts("Reset BPKs"));
   }
 

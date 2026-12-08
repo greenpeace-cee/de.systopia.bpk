@@ -49,7 +49,6 @@ class CRM_Bpk_Config {
     if (!$settings) {
       // TODO: defaults
       return array(
-        'key'                   => 'enter key here',
         'soap_header_namespace' => "http://egov.gv.at/pvp1.xsd",
         'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR");
     } else {

@@ -16,13 +16,6 @@
 
 use Civi\Api4;
 
-define('BPK_STATUS_UNKNOWN',  1);
-define('BPK_STATUS_MANUAL',   2);
-define('BPK_STATUS_RESOLVED', 3);
-define('BPK_STATUS_NOMATCH',  4);
-define('BPK_STATUS_ERROR',    5);
-define('BPK_STATUS_AMBIG',    6);
-
 /**
  * This class deals with the automatic
  * adjustement of date, e.g. delete the vBPK
@@ -32,13 +25,12 @@ define('BPK_STATUS_AMBIG',    6);
  */
 class CRM_Bpk_DataLogic {
 
-  // also declare the statuses as constants
-  const STATUS_UNKNOWN  = BPK_STATUS_UNKNOWN;
-  const STATUS_MANUAL   = BPK_STATUS_MANUAL;
-  const STATUS_RESOLVED = BPK_STATUS_RESOLVED;
-  const STATUS_NOMATCH  = BPK_STATUS_NOMATCH;
-  const STATUS_ERROR    = BPK_STATUS_ERROR;
-  const STATUS_AMBIG    = BPK_STATUS_AMBIG;
+  const STATUS_UNKNOWN  = 1;
+  const STATUS_MANUAL   = 2;
+  const STATUS_RESOLVED = 3;
+  const STATUS_NOMATCH  = 4;
+  const STATUS_ERROR    = 5;
+  const STATUS_AMBIG    = 6;
 
   /**
    * detect relevant changes and
@@ -57,7 +49,7 @@ class CRM_Bpk_DataLogic {
       'bpk.bpk_error_note'  => '',
       'bpk.bpk_extern'      => '',
       'bpk.bpk_lookup_date' => NULL,
-      'bpk.bpk_status'      => BPK_STATUS_UNKNOWN,
+      'bpk.bpk_status'      => self::STATUS_UNKNOWN,
       'bpk.vbpk'            => '',
     ];
 
@@ -128,7 +120,7 @@ class CRM_Bpk_DataLogic {
       $status = self::getCustomValue('status', $params);
       $update = array();
       switch ($status) {
-        case BPK_STATUS_UNKNOWN:
+        case self::STATUS_UNKNOWN:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
           self::addCustomUpdate('vbpk',       '', $params, $update);
           self::addCustomUpdate('error_code', '', $params, $update);
@@ -136,31 +128,31 @@ class CRM_Bpk_DataLogic {
           self::addCustomUpdate('lookup_date', '', $params, $update);
           break;
 
-        case BPK_STATUS_MANUAL:
+        case self::STATUS_MANUAL:
           self::addCustomUpdate('error_code', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           self::addCustomUpdate('lookup_date', '', $params, $update);
           break;
 
-        case BPK_STATUS_RESOLVED:
+        case self::STATUS_RESOLVED:
           self::addCustomUpdate('error_code', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
-        case BPK_STATUS_NOMATCH:
+        case self::STATUS_NOMATCH:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
           self::addCustomUpdate('vbpk',       '', $params, $update);
           self::addCustomUpdate('error_code', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
-        case BPK_STATUS_ERROR:
+        case self::STATUS_ERROR:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
           self::addCustomUpdate('vbpk',       '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
-        case BPK_STATUS_AMBIG:
+        case self::STATUS_AMBIG:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
           self::addCustomUpdate('vbpk',       '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);

@@ -205,15 +205,8 @@ class CRM_Bpk_Submission {
     // WRITE HTML download header
     header('Content-Type: application/zip');
     header('Expires: ' . gmdate('D, d M Y H:i:s') . ' GMT');
-    $isIE = strstr($_SERVER['HTTP_USER_AGENT'], 'MSIE');
-    if ($isIE) {
-      header("Content-Disposition: inline; filename={$zip_file_name}");
-      header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-      header('Pragma: public');
-    } else {
-      header("Content-Disposition: attachment; filename={$zip_file_name}");
-      header('Pragma: no-cache');
-    }
+    header("Content-Disposition: attachment; filename={$zip_file_name}");
+    header('Pragma: no-cache');
 
     // open ZIP output stream
     $zip_stream = new ZipArchive();
