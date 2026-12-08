@@ -22,6 +22,14 @@ abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase impl
   use \Civi\Test\Api3TestTrait;
 
   /**
+   * API version of callAPISuccess() and friends (the trait doesn't set it on
+   * CiviCRM master).
+   *
+   * @var int
+   */
+  protected $_apiversion = 3;
+
+  /**
    * Extensions bpk integrates with, but does not require, and a class that
    * each of them provides.
    *
