@@ -141,19 +141,36 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
   }
 
   public function testSearchTasks(): void {
-    $this->loginWithPermissions(['access CiviCRM', 'edit all contacts']);
-    $tasks = [];
-    CRM_Utils_Hook::searchTasks('contact', $tasks);
+    $classes = [CRM_Bpk_Form_Task_Submit::class, CRM_Bpk_Form_Task_Reset::class, CRM_Bpk_Form_Task_Resolve::class];
+    $tasksFor = function (array $permissions) use ($classes): array {
+      $this->loginWithPermissions($permissions);
+      $tasks = [];
+      CRM_Utils_Hook::searchTasks('contact', $tasks);
+      return array_filter(array_column($tasks, 'class', 'title'), fn($class) => in_array($class, $classes, TRUE));
+    };
+
     $this->assertSame([
-      'Generate Tax Submission XML' => CRM_Bpk_Form_Task_Submit::class,
       'Reset BPKs' => CRM_Bpk_Form_Task_Reset::class,
       'Look up BPKs' => CRM_Bpk_Form_Task_Resolve::class,
-    ], array_intersect_key(array_column($tasks, 'class', 'title'), array_flip(['Generate Tax Submission XML', 'Reset BPKs', 'Look up BPKs'])));
+    ], $tasksFor(['access CiviCRM', 'edit all contacts']));
+    $this->assertSame([
+      'Generate Tax Submission XML' => CRM_Bpk_Form_Task_Submit::class,
+    ], $tasksFor(['access CiviCRM', 'view all contacts', 'manage BMF submissions']));
+    $this->assertSame([], $tasksFor(['access CiviCRM', 'view all contacts']));
+  }
 
-    $this->loginWithPermissions(['access CiviCRM', 'view all contacts']);
-    $tasks = [];
-    CRM_Utils_Hook::searchTasks('contact', $tasks);
-    $this->assertNotContains(CRM_Bpk_Form_Task_Reset::class, array_column($tasks, 'class'));
+  public function testAnnualSubmissionNeedsPermission(): void {
+    $this->loginWithPermissions(['access CiviCRM', 'manage BMF submissions']);
+    $this->assertStringContainsString('name="year"', $this->renderRoute('civicrm/bmf/annual', ['reset' => 1]));
+
+    $this->loginWithPermissions(['access CiviCRM', 'administer CiviCRM']);
+    try {
+      $this->renderRoute('civicrm/bmf/annual', ['reset' => 1]);
+      $this->fail('access denied');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('You do not have permission to access this page.', $e->getMessage());
+    }
   }
 
   public function testNavigationItem(): void {
@@ -164,7 +181,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $item = $this->findNavigationItem($menu, 'civicrm/bmf/annual', []);
     $this->assertNotNull($item);
     $this->assertSame('BMF Annual Submission', $item['label']);
-    $this->assertSame('administer CiviCRM', $item['permission']);
+    $this->assertSame('manage BMF submissions', $item['permission']);
     $this->assertSame(['Contributions'], $item['parents']);
   }
 

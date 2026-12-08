@@ -29,12 +29,13 @@ use CRM_Bpk_ExtensionUtil as E;
  */
 function bpk_civicrm_searchTasks($objectType, &$tasks) {
   if ($objectType == 'contact') {
-    if (CRM_Core_Permission::check('edit all contacts')) {
+    if (CRM_Core_Permission::check('manage BMF submissions')) {
       $tasks[] = array(
           'title' => E::ts('Generate Tax Submission XML'),
           'class' => 'CRM_Bpk_Form_Task_Submit',
           'result' => false);
-
+    }
+    if (CRM_Core_Permission::check('edit all contacts')) {
       $tasks[] = array(
           'title' => E::ts('Reset BPKs'),
           'class' => 'CRM_Bpk_Form_Task_Reset',
@@ -138,7 +139,7 @@ function bpk_civicrm_navigationMenu(&$menu) {
     'label'      => E::ts('BMF Annual Submission'),
     'name'       => 'bmf_annual',
     'url'        => 'civicrm/bmf/annual',
-    'permission' => 'administer CiviCRM',
+    'permission' => 'manage BMF submissions',
     'operator'   => 'OR',
     'separator'  => 0,
   ));
@@ -286,6 +287,10 @@ function bpk_civicrm_permission(&$permissions) {
   $permissions['administer BPK'] = [
     'label'       => E::ts('BPK: Administer BPKs'),
     'description' => E::ts('Allow administration of BPKs'),
+  ];
+  $permissions['manage BMF submissions'] = [
+    'label'       => E::ts('BPK: Manage BMF submissions'),
+    'description' => E::ts('Generate the tax submission files for the BMF'),
   ];
 }
 
