@@ -114,22 +114,6 @@ function bpk_civicrm_summaryActions( &$actions, $contactID ) {
 }
 
 /**
- * Implements hook_civicrm_navigationMenu().
- *
- * @link http://wiki.civicrm.org/confluence/display/CRMDOC/hook_civicrm_navigationMenu
- */
-function bpk_civicrm_navigationMenu(&$menu) {
-  _bpk_civix_insert_navigation_menu($menu, 'Contributions', array(
-    'label'      => E::ts('BMF Annual Submission'),
-    'name'       => 'bmf_annual',
-    'url'        => 'civicrm/bmf/annual',
-    'permission' => 'manage BMF submissions',
-    'operator'   => 'OR',
-    'separator'  => 0,
-  ));
-}
-
-/**
  * Implements hook_civicrm_pageRun().
  *
  * Injects extra update button into summary view
