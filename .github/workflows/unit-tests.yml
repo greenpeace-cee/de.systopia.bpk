@@ -11,9 +11,8 @@ jobs:
   tests:
     uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
     with:
-      civicrm: '["5.69"]'
-      php: '["7.4"]'
-      build-type: '["drupal-clean"]'
+      civicrm: '["6.21", "master"]'
+      php: '["8.5"]'
       dependencies: |
         https://github.com/greenpeace-cee/de.systopia.xdedupe.git master
       install-script: |
@@ -26,9 +25,8 @@ jobs:
   tests-minimal:
     uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
     with:
-      civicrm: '["5.69"]'
-      php: '["7.4"]'
-      build-type: '["drupal-clean"]'
+      civicrm: '["6.21", "master"]'
+      php: '["8.5"]'
       install-script: |
         sudo apt-get install -y "php$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')-soap"
         cv en "$EXTENSION"
