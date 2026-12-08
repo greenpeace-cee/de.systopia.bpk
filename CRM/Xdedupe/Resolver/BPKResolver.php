@@ -15,7 +15,6 @@
 
 use CRM_Bpk_ExtensionUtil as E;
 
-
 if (!class_exists('CRM_Xdedupe_Resolver')) {
   return;
 }
@@ -26,9 +25,9 @@ if (!class_exists('CRM_Xdedupe_Resolver')) {
 class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
 
     /**
-   * get the name of the finder
-   * @return string name
-   */
+     * get the name of the finder
+     * @return string name
+     */
   public function getName() {
     return E::ts("BPK Picker");
   }
@@ -104,14 +103,15 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     return count($valid_bpk_records) > 0;
   }
 
-
   /**
    * Copy first name, last_name and birth date from the first contact to the second
    * @param $from_contact_id integer contact ID
    * @param $to_contact_id   integer contact ID
    */
   protected function copyVerifiedContactData($from_contact_id, $to_contact_id) {
-    if ($from_contact_id == $to_contact_id) return;
+    if ($from_contact_id == $to_contact_id) {
+      return;
+    }
 
     $contact_update = [];
     $from_contact = $this->getContext()->getContact($from_contact_id);
@@ -127,8 +127,9 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     if (!empty($contact_update)) {
       // there are differences
       $this->addMergeDetail(E::ts("Attributes %1 copied from BPK record holder contact [%2]", [
-          1 => implode(',', array_keys($contact_update)),
-          2 => $from_contact_id]));
+        1 => implode(',', array_keys($contact_update)),
+        2 => $from_contact_id,
+      ]));
 
       // run the update
       if (isset($contact_update['birth_date'])) {
@@ -143,7 +144,6 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
       $this->getContext()->unloadContact($to_contact_id);
     }
   }
-
 
   /**
    * Return the contact_ids of all contacts within the set
@@ -175,7 +175,8 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
       $value = $record['bpk.bpk_extern'] ?? NULL;
       if ($known_value === NULL) {
         $known_value = $value;
-      } else {
+      }
+      else {
         if ($known_value != $value) {
           return TRUE;
         }
@@ -210,7 +211,8 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
       $table_name = $config->getTableName();
       CRM_Core_DAO::executeQuery("UPDATE {$table_name} SET entity_id = {$contact_id_new} WHERE entity_id = {$contact_id_old}");
       $this->addMergeDetail(E::ts("Moved BPK record from contact [%1]", [
-          1 => $contact_id_old]));
+        1 => $contact_id_old,
+      ]));
     }
   }
 
@@ -250,9 +252,11 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
           ->execute();
         if ($old_value) {
           $this->addMergeDetail(E::ts("vPBK '%1' from transferred BPK dropped in favour of main contact's own one.", [
-              1 => $old_value]));
+            1 => $old_value,
+          ]));
         }
       }
     }
   }
+
 }

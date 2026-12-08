@@ -16,7 +16,7 @@
 
 use Civi\API\Events;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use \Civi\Core\Event\GenericHookEvent;
+use Civi\Core\Event\GenericHookEvent;
 
 /**
  * Subscribe to XDedupe events, so we can register our resolver
@@ -28,7 +28,7 @@ class CRM_Xdedupe_Resolver_BPKSubscriber implements EventSubscriberInterface {
    */
   public static function getSubscribedEvents() {
     return [
-        'civi.xdedupe.resolvers' => ['addBuiltinResolvers', Events::W_MIDDLE],
+      'civi.xdedupe.resolvers' => ['addBuiltinResolvers', Events::W_MIDDLE],
     ];
   }
 
@@ -38,4 +38,5 @@ class CRM_Xdedupe_Resolver_BPKSubscriber implements EventSubscriberInterface {
   public function addBuiltinResolvers(GenericHookEvent $xdedupe_list) {
     $xdedupe_list->list[] = 'CRM_Xdedupe_Resolver_BPKResolver';
   }
+
 }

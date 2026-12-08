@@ -90,4 +90,3 @@ class Query extends Generic\AbstractAction {
   }
 
 }
-

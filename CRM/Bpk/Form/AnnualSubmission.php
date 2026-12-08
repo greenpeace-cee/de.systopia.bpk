@@ -42,15 +42,15 @@ class CRM_Bpk_Form_AnnualSubmission extends CRM_Core_Form {
                       'year',
                       E::ts('Year'),
                       $years_options,
-                      array());
+                      []);
 
-    $this->addButtons(array(
-      array(
+    $this->addButtons([
+      [
         'type' => 'submit',
         'name' => E::ts('Generate XML'),
         'isDefault' => TRUE,
-      ),
-    ));
+      ],
+    ]);
 
     parent::buildQuickForm();
   }
@@ -59,4 +59,5 @@ class CRM_Bpk_Form_AnnualSubmission extends CRM_Core_Form {
     $values = $this->exportValues();
     CRM_Bpk_Submission::generateYear($values['year']);
   }
+
 }

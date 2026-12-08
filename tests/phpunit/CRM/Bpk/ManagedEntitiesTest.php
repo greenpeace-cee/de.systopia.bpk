@@ -54,4 +54,5 @@ class CRM_Bpk_ManagedEntitiesTest extends CRM_Bpk_Test_BpkTestCase {
     $this->assertSame(self::makeBpk('x'), $this->getBpkRow($contactId)['bpk_extern']);
     $this->assertSame('F401', $this->getBpkRow($contactId)['error_code']);
   }
+
 }

@@ -18,7 +18,6 @@ require_once 'bpk.civix.php';
 use Civi\Api4;
 use CRM_Bpk_ExtensionUtil as E;
 
-
 /**
  * Add contact search tasks to submit tax excemption XMLs
  *
@@ -30,21 +29,24 @@ use CRM_Bpk_ExtensionUtil as E;
 function bpk_civicrm_searchTasks($objectType, &$tasks) {
   if ($objectType == 'contact') {
     if (CRM_Core_Permission::check('manage BMF submissions')) {
-      $tasks[] = array(
-          'title' => E::ts('Generate Tax Submission XML'),
-          'class' => 'CRM_Bpk_Form_Task_Submit',
-          'result' => false);
+      $tasks[] = [
+        'title' => E::ts('Generate Tax Submission XML'),
+        'class' => 'CRM_Bpk_Form_Task_Submit',
+        'result' => FALSE,
+      ];
     }
     if (CRM_Core_Permission::check('edit all contacts')) {
-      $tasks[] = array(
-          'title' => E::ts('Reset BPKs'),
-          'class' => 'CRM_Bpk_Form_Task_Reset',
-          'result' => false);
+      $tasks[] = [
+        'title' => E::ts('Reset BPKs'),
+        'class' => 'CRM_Bpk_Form_Task_Reset',
+        'result' => FALSE,
+      ];
 
-      $tasks[] = array(
-          'title' => E::ts('Look up BPKs'),
-          'class' => 'CRM_Bpk_Form_Task_Resolve',
-          'result' => false);
+      $tasks[] = [
+        'title' => E::ts('Look up BPKs'),
+        'class' => 'CRM_Bpk_Form_Task_Resolve',
+        'result' => FALSE,
+      ];
     }
   }
 }
@@ -89,28 +91,30 @@ function bpk_civicrm_tabset($tabsetName, &$tabs, $context) {
     $params = [];
     $params['contact_id'] = $context['contact_id'];
 
-    $tabs[] = array( 'id'     => 'bmfsa',
+    $tabs[] = [
+      'id'     => 'bmfsa',
       'url'    => CRM_Utils_System::url('civicrm/bmf/submissions', "reset=1&snippet=1&force=1&cid={$params['contact_id']}"),
       'title'  => E::ts('BMF Submissions'),
       'count'  => CRM_Bpk_Submission::getSubmissionCount($params['contact_id']),
-      'weight' => 300);
+      'weight' => 300,
+    ];
   }
 }
 
 /**
  * Add a 'update BPK' action
  */
-function bpk_civicrm_summaryActions( &$actions, $contactID ) {
-  $actions['bpk_update'] = array(
-      'title'           => ts('Update BPK'),
-      'weight'          => 50,
-      'ref'             => 'bpk-update',
-      'key'             => 'bpk_update',
-      'component'       => 'CiviContribute',
-      'href'            => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contactID),
-      'class'           => 'no-popup',
-      'permissions'     => array('edit all contacts')
-    );
+function bpk_civicrm_summaryActions(&$actions, $contactID) {
+  $actions['bpk_update'] = [
+    'title'           => ts('Update BPK'),
+    'weight'          => 50,
+    'ref'             => 'bpk-update',
+    'key'             => 'bpk_update',
+    'component'       => 'CiviContribute',
+    'href'            => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contactID),
+    'class'           => 'no-popup',
+    'permissions'     => ['edit all contacts'],
+  ];
 }
 
 /**
@@ -124,10 +128,10 @@ function bpk_civicrm_pageRun(&$page) {
   if ($page_name == 'CRM_Contact_Page_View_Summary') {
     // add inline button to update BPK to summary view
     $contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
-    CRM_Core_Resources::singleton()->addVars('bpk', array(
+    CRM_Core_Resources::singleton()->addVars('bpk', [
       'resolve_url'  => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contact_id),
       'bpk_group_id' => CRM_Core_BAO_CustomGroup::getGroup(['name' => 'bpk'])['id'],
-    ));
+    ]);
 
     CRM_Core_Resources::singleton()->addScriptFile('de.systopia.bpk', 'js/summary_view_button.js');
   }
@@ -179,10 +183,14 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
       ->execute()
       ->first();
 
-    if ((int) $contact['bpk.bpk_status'] !== CRM_Bpk_DataLogic::STATUS_RESOLVED) return;
-    if (!CRM_Bpk_DataLogic::hasRelevantChanges($contact_id, $form_values)) return;
+    if ((int) $contact['bpk.bpk_status'] !== CRM_Bpk_DataLogic::STATUS_RESOLVED) {
+      return;
+    }
+    if (!CRM_Bpk_DataLogic::hasRelevantChanges($contact_id, $form_values)) {
+      return;
+    }
 
-    $lookup_client = new CRM_Bpk_SoapLookup([ 'contact_id' => $contact_id ]);
+    $lookup_client = new CRM_Bpk_SoapLookup(['contact_id' => $contact_id]);
 
     $lookup_result = $lookup_client->getBpkResult((object) [
       'contact_id' => $contact_id,
@@ -195,7 +203,7 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
     $error_bypass_text = ' To apply the changes anyway, please re-submit the form within the next 2 minutes. Only do this if you know what you\'re doing!';
 
     switch ($lookup_result['bpk_status']) {
-      case CRM_Bpk_DataLogic::STATUS_NOMATCH: {
+      case CRM_Bpk_DataLogic::STATUS_NOMATCH:
         $error_message = 'Could not find a BPK match for the provided contact details.';
 
         if (!CRM_Core_Permission::check('administer BPK')) {
@@ -209,15 +217,19 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
           'new_bpk'     => $lookup_result['bpk_extern'],
         ], 120);
 
-        if ($is_repeated_attempt) break; // Skip display of warning, continue with update
+        // Skip display of warning, continue with update
+        if ($is_repeated_attempt) {
+          break;
+        }
 
         $errors[$error_field_name] = $error_message . $error_bypass_text;
 
         break;
-      }
 
-      case CRM_Bpk_DataLogic::STATUS_RESOLVED: {
-        if ($lookup_result['bpk_extern'] === $contact['bpk.bpk_extern']) break;
+      case CRM_Bpk_DataLogic::STATUS_RESOLVED:
+        if ($lookup_result['bpk_extern'] === $contact['bpk.bpk_extern']) {
+          break;
+        }
 
         $error_message = "The provided contact details match with a different BPK entity ({$lookup_result['bpk_extern']}).";
 
@@ -232,12 +244,14 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
           'new_bpk'     => $lookup_result['bpk_extern'],
         ], 120);
 
-        if ($is_repeated_attempt) break; // Skip display of warning, continue with update
+        // Skip display of warning, continue with update
+        if ($is_repeated_attempt) {
+          break;
+        }
 
         $errors[$error_field_name] = $error_message . $error_bypass_text;
 
         break;
-      }
     }
   }
 }
@@ -261,7 +275,7 @@ function bpk_civicrm_permission(&$permissions) {
  *
  * Clears bPK fields that don't fit a newly saved status.
  */
-function bpk_civicrm_custom( $op, $groupID, $entityID, &$params ) {
+function bpk_civicrm_custom($op, $groupID, $entityID, &$params) {
   if ($op == 'edit' || $op == 'create') {
     CRM_Bpk_DataLogic::processCustomHook($op, $groupID, $entityID, $params);
   }

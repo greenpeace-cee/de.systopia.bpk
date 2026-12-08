@@ -37,10 +37,18 @@ class CRM_Bpk_DataLogic {
    *  reset BPK
    */
   public static function processContactPreHook($op, $id, &$params) {
-    if (empty($id)) return;
-    if (isset(\Civi::$statics[__CLASS__]['scheduled_reset'])) return;
-    if (!in_array($op, ['create', 'edit'])) return;
-    if (!self::hasRelevantChanges($id, $params)) return;
+    if (empty($id)) {
+      return;
+    }
+    if (isset(\Civi::$statics[__CLASS__]['scheduled_reset'])) {
+      return;
+    }
+    if (!in_array($op, ['create', 'edit'])) {
+      return;
+    }
+    if (!self::hasRelevantChanges($id, $params)) {
+      return;
+    }
 
     // Relevant changes detected => reset BPKs (the lookup date stays)
     \Civi::$statics[__CLASS__]['scheduled_reset'] = [
@@ -72,7 +80,9 @@ class CRM_Bpk_DataLogic {
       ARRAY_FILTER_USE_BOTH
     );
 
-    if (empty($update)) return FALSE;
+    if (empty($update)) {
+      return FALSE;
+    }
 
     // Load current contact data
     $contact = Api4\Contact::get(FALSE)
@@ -88,7 +98,9 @@ class CRM_Bpk_DataLogic {
     foreach ($update as $key => $new_value) {
       $new_value = $key === 'birth_date' ? $normalizeDate($new_value) : $new_value;
 
-      if ($new_value !== $contact[$key]) return TRUE;
+      if ($new_value !== $contact[$key]) {
+        return TRUE;
+      }
     }
 
     return FALSE;
@@ -99,7 +111,10 @@ class CRM_Bpk_DataLogic {
    */
   public static function sendPendingBPKRequests() {
     if (!empty(\Civi::$statics[__CLASS__]['scheduled_reset'])) {
-      if (!empty(\Civi::$statics[__CLASS__]['reset_recursion'])) return; // avoid catching own reset
+      // avoid catching own reset
+      if (!empty(\Civi::$statics[__CLASS__]['reset_recursion'])) {
+        return;
+      }
       \Civi::$statics[__CLASS__]['reset_recursion'] = TRUE;
       $reset = \Civi::$statics[__CLASS__]['scheduled_reset'];
       Api4\Contact::update(FALSE)
@@ -115,16 +130,19 @@ class CRM_Bpk_DataLogic {
    * process the CUSTOM data hook
    */
   public static function processCustomHook($op, $groupID, $entityID, &$params) {
-    if (!empty(\Civi::$statics[__CLASS__]['recursion'])) return; // protect agains recursion
+    // protect against recursion
+    if (!empty(\Civi::$statics[__CLASS__]['recursion'])) {
+      return;
+    }
 
     // check if the groupID is ours
     if ($groupID == self::getBpkGroupID()) {
       $status = self::getCustomValue('status', $params);
-      $update = array();
+      $update = [];
       switch ($status) {
         case self::STATUS_UNKNOWN:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
-          self::addCustomUpdate('vbpk',       '', $params, $update);
+          self::addCustomUpdate('vbpk', '', $params, $update);
           self::addCustomUpdate('error_code', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           self::addCustomUpdate('lookup_date', '', $params, $update);
@@ -143,20 +161,20 @@ class CRM_Bpk_DataLogic {
 
         case self::STATUS_NOMATCH:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
-          self::addCustomUpdate('vbpk',       '', $params, $update);
+          self::addCustomUpdate('vbpk', '', $params, $update);
           self::addCustomUpdate('error_code', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
         case self::STATUS_ERROR:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
-          self::addCustomUpdate('vbpk',       '', $params, $update);
+          self::addCustomUpdate('vbpk', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
         case self::STATUS_AMBIG:
           self::addCustomUpdate('bpk_extern', '', $params, $update);
-          self::addCustomUpdate('vbpk',       '', $params, $update);
+          self::addCustomUpdate('vbpk', '', $params, $update);
           self::addCustomUpdate('error_note', '', $params, $update);
           break;
 
@@ -269,4 +287,5 @@ class CRM_Bpk_DataLogic {
 
     return FALSE;
   }
+
 }

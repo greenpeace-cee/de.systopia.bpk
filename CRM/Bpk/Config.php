@@ -38,8 +38,6 @@ class CRM_Bpk_Config {
    */
   private $reference_salt = NULL;
 
-
-
   /**
    * get the config instance
    */
@@ -59,10 +57,12 @@ class CRM_Bpk_Config {
     $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
       // TODO: defaults
-      return array(
+      return [
         'soap_header_namespace' => "http://egov.gv.at/pvp1.xsd",
-        'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR");
-    } else {
+        'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR",
+      ];
+    }
+    else {
       return $settings;
     }
   }
@@ -78,7 +78,7 @@ class CRM_Bpk_Config {
   public function getSoapHeaderSettings() {
     $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
-      return array();
+      return [];
     }
     $settings_elements = CRM_Bpk_Form_Settings::getSoapHeaderSettingsParameters();
     foreach ($settings as $key => $value) {
@@ -135,7 +135,8 @@ class CRM_Bpk_Config {
    */
   public function getDeductibleFinancialTypes() {
     // TODO: Setting?
-    return NULL; // all
+    // all
+    return NULL;
   }
 
   /**
@@ -145,7 +146,8 @@ class CRM_Bpk_Config {
    */
   public function getDeductibleContributionsStatuses() {
     // TODO: Setting?
-    return array('1'); // Completed
+    // Completed
+    return ['1'];
   }
 
   /**
@@ -154,7 +156,7 @@ class CRM_Bpk_Config {
    * @return SQL SELECT
    */
   public function getDeductibleContributionWhereClauses($contribution_table_name = 'civicrm_contribution') {
-    $where_clauses = array();
+    $where_clauses = [];
 
     // add NO TEST clause
     $where_clauses[] = "(({$contribution_table_name}.is_test = 0) OR ({$contribution_table_name}.is_test IS NULL))";
@@ -181,14 +183,15 @@ class CRM_Bpk_Config {
    */
   public function generateSubmissionReference() {
     // TODO: implement config option
-    $reference_base   = 'GP-' . date('ymd') . '-';
-    $counter          = $this->id_counter; // start with the last value
+    $reference_base = 'GP-' . date('ymd') . '-';
+    // start with the last value
+    $counter          = $this->id_counter;
     $reference_exists = TRUE;
     while ($reference_exists) {
       $counter += 1;
       $proposed_reference = $reference_base . sprintf("%03d", $counter);
       $reference_exists = CRM_Core_DAO::singleValueQuery("SELECT id FROM `civicrm_bmfsa_submission` WHERE reference = %1",
-                            array(1 => array($proposed_reference, 'String')));
+                            [1 => [$proposed_reference, 'String']]);
     }
 
     $this->id_counter = $counter;
@@ -203,7 +206,8 @@ class CRM_Bpk_Config {
     if (empty($data->reference)) {
       $salt = $this->getRecordReferenceSalt();
       return "{$year}-" . substr(sha1($salt . $data->bpk), 0, 18);
-    } else {
+    }
+    else {
       return $data->reference;
     }
   }
@@ -239,7 +243,8 @@ class CRM_Bpk_Config {
     $settings = $this->getSettings();
     if (!empty($settings['exclude_groups']) && is_array($settings['exclude_groups'])) {
       return implode(',', $settings['exclude_groups']);
-    } else {
+    }
+    else {
       return '0';
     }
   }
@@ -248,7 +253,8 @@ class CRM_Bpk_Config {
    * get the limit of records per XML file
    */
   public function getRecordsPerFile() {
-    return 10000; // as per XSD (https://www.bmf.gv.at/egovernment/fon/fuer-softwarehersteller/UebermittlungSonderausgaben_2.xsd)
+    // as per XSD (https://www.bmf.gv.at/egovernment/fon/fuer-softwarehersteller/UebermittlungSonderausgaben_2.xsd)
+    return 10000;
   }
 
   /**
@@ -257,7 +263,7 @@ class CRM_Bpk_Config {
    * @return array with the year in key and value
    */
   public function getEligibleYearsForSubmission() {
-    $year_list = array();
+    $year_list = [];
     $years = range(date('Y'), 2017);
     foreach ($years as $year) {
       $year_list[$year] = $year;

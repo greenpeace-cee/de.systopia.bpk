@@ -35,7 +35,7 @@ function inject_bpk_data_dependency() {
 // inject update button
 CRM.$(function($) {
   $("details.bpk summary")
-    .append('<a href="' + CRM.vars.bpk.resolve_url + '"  title="Update" class="action-item crm-hover-button"><span class="crm-i fa-refresh" role="img" aria-hidden="true"></span></a>')
+    .append('<a href="' + CRM.vars.bpk.resolve_url + '"  title="Update" class="action-item crm-hover-button"><span class="crm-i fa-refresh" role="img" aria-hidden="true"></span></a>');
 
   // also, trigger data dependency function
   $(document).on("ajaxComplete", inject_bpk_data_dependency);

@@ -33,23 +33,23 @@ class CRM_Bpk_Form_Task_Reset extends CRM_Contact_Form_Task {
   /**
    * Compile task form
    */
-  function buildQuickForm() {
+  public function buildQuickForm() {
     CRM_Utils_System::setTitle(E::ts('Reset BPKs for %1 contacts',
-      array(1 => count($this->_contactIds))));
+      [1 => count($this->_contactIds)]));
 
     CRM_Core_Form::addDefaultButtons(E::ts("Reset BPKs"));
   }
 
-
-  function postProcess() {
+  public function postProcess() {
     // reset all individually
     foreach ($this->_contactIds as $contact_id) {
       CRM_Bpk_Lookup::resetBPK($contact_id);
     }
 
     // add status message
-    CRM_Core_Session::setStatus(E::ts("BPKs for %1 contacts reset", array(1 => count($this->_contactIds))), E::ts('Success'), 'info');
+    CRM_Core_Session::setStatus(E::ts("BPKs for %1 contacts reset", [1 => count($this->_contactIds)]), E::ts('Success'), 'info');
 
     parent::postProcess();
   }
+
 }

@@ -35,22 +35,25 @@ class CRM_Bpk_Page_UpdateBPK extends CRM_Core_Page {
     $contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
 
     // run update
-    $params = array('contact_id' => $contact_id);
+    $params = ['contact_id' => $contact_id];
     try {
       $result = CRM_Bpk_Lookup::doSoapLookup($params);
 
       // check result
       if (empty($result['success'])) {
         CRM_Core_Session::setStatus(E::ts("BPK update failed."), E::ts('Failed'), 'warn');
-      } else {
+      }
+      else {
         CRM_Core_Session::setStatus(E::ts("BPK updated."), E::ts('Success'), 'info');
       }
-    } catch (Exception $e) {
-      CRM_Core_Session::setStatus(E::ts("BPK update failed: %1", array(1 => $e->getMessage())), E::ts('Failed'), 'warn');
+    }
+    catch (Exception $e) {
+      CRM_Core_Session::setStatus(E::ts("BPK update failed: %1", [1 => $e->getMessage()]), E::ts('Failed'), 'warn');
     }
 
     // in any case: redirect to contact summary
     $redirect_url = CRM_Utils_System::url('civicrm/contact/view', "reset=1&cid={$contact_id}");
     CRM_Utils_System::redirect($redirect_url);
   }
+
 }

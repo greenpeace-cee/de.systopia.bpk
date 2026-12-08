@@ -14,12 +14,14 @@
 | written permission from the original author(s).        |
 +--------------------------------------------------------*/
 
-
+/**
+ * Looks up bPKs at the SZR and stores them with the contacts.
+ */
 abstract class CRM_Bpk_Lookup {
 
   protected $success     = 0;
   protected $failed      = 0;
-  protected $contact_ids = array();
+  protected $contact_ids = [];
   protected $params      = NULL;
   protected $config      = NULL;
 
@@ -50,11 +52,11 @@ abstract class CRM_Bpk_Lookup {
    * Generate a simple public result structure
    */
   protected function getResult() {
-    return array(
+    return [
       'success'     => $this->success,
       'failed'      => $this->failed,
-      'contact_ids' => empty($this->contact_ids) ? 'none' : implode(',', $this->contact_ids)
-    );
+      'contact_ids' => empty($this->contact_ids) ? 'none' : implode(',', $this->contact_ids),
+    ];
   }
 
   /**
@@ -107,7 +109,8 @@ abstract class CRM_Bpk_Lookup {
         OR ({$retry_clause})
       )";
 
-    } else {
+    }
+    else {
       // this is a single contact call:
       $contact_id = (int) $this->params['contact_id'];
       $where_clauses[] = "contact.id = {$contact_id}";
@@ -160,7 +163,8 @@ abstract class CRM_Bpk_Lookup {
       if (empty($result['bpk_error_code'])) {
         $this->success += 1;
 
-      } else {
+      }
+      else {
         $this->failed += 1;
       }
 
@@ -183,7 +187,7 @@ abstract class CRM_Bpk_Lookup {
    *               bpk_error_code   error code     (empty string if no error)
    *               bpk_error_note   error message  (empty string if no error)
    */
-  protected abstract function getBpkResult($contact);
+  abstract protected function getBpkResult($contact);
 
   /**
    * Store result in contact
@@ -215,4 +219,5 @@ abstract class CRM_Bpk_Lookup {
       'bpk.bpk_error_note' => 'reset: ' . date('Y-m-d'),
     ]);
   }
+
 }

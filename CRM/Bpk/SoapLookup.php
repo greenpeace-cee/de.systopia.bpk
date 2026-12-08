@@ -59,20 +59,20 @@ class CRM_Bpk_SoapLookup extends CRM_Bpk_Lookup {
       throw new Exception("Cannot read password file at '$this->pw_file'.", 1);
     }
 
-    $file_content= explode("\n", file_get_contents($this->pw_file));
+    $file_content = explode("\n", file_get_contents($this->pw_file));
     $reverse_content = array_reverse($file_content);
     $this->certificate_password = array_pop($reverse_content);
 
-    $this->soap_options = array(
+    $this->soap_options = [
       "trace"         => 1,
-      "exceptions"    => true,
+      "exceptions"    => TRUE,
       "local_cert"    => $this->local_cert,
       "cache_wsdl"    => WSDL_CACHE_NONE,
       "soap_version"  => SOAP_1_1,
       'passphrase'    => $this->certificate_password,
       "location"      => $this->location,
       // "uri"           => $this->uri,
-    );
+    ];
     // create Soap-Client Object
     $this->soapClient = new SoapClient($this->wsdl, $this->soap_options);
     $this->createSoapHeader();
@@ -86,13 +86,15 @@ class CRM_Bpk_SoapLookup extends CRM_Bpk_Lookup {
     $soapHeaderParameters = $config->getSoapHeaderSettings();
     if (isset($soapHeaderParameters['soap_header_namespace'])) {
       $this->ns = $soapHeaderParameters['soap_header_namespace'];
-    } else {
+    }
+    else {
       throw new Exception("No SOAP header NS set", 1);
     }
 
     $xml = new XMLWriter();
     $xml->openMemory();
-    $name = 'pvp'; //"http://egov.gv.at/pvp1.xsd";
+    // "http://egov.gv.at/pvp1.xsd";
+    $name = 'pvp';
 
     $xml->startElementNS('wsse', 'Security', 'http://schemas.xmlsoap.org/ws/2002/04/secext');
       $xml->startElementNS($name, "pvpToken", 'http://egov.gv.at/pvp1.xsd');
@@ -144,10 +146,12 @@ class CRM_Bpk_SoapLookup extends CRM_Bpk_Lookup {
 
     $xml = new XMLWriter();
     $xml->openMemory();
-    $name = 'p'; // "http://reference.e-government.gv.at/namespace/persondata/20020228#";
-    $def_name = 'ns1'; // "urn:SZRServices";
+    // "http://reference.e-government.gv.at/namespace/persondata/20020228#";
+    $name = 'p';
+    // "urn:SZRServices";
+    $def_name = 'ns1';
     $xml->startElementNS($def_name, "GetBPK", NULL);
-    $xml->writeAttributeNS ("xmlns", $name, NULL, "http://reference.e-government.gv.at/namespace/persondata/20020228#");
+    $xml->writeAttributeNS("xmlns", $name, NULL, "http://reference.e-government.gv.at/namespace/persondata/20020228#");
       $xml->startElementNS($def_name, "PersonInfo", NULL);
         // Person data
         $xml->startElementNS($def_name, "Person", NULL);
@@ -213,35 +217,42 @@ class CRM_Bpk_SoapLookup extends CRM_Bpk_Lookup {
       throw new Exception(E::ts("Contact needs at least first name, last name and birthday for bPK lookup."));
     }
     $soap_request_data = $this->createSoapBody($contact);
-    $result = array("contact_id"      => $contact->contact_id,
-                    "bpk_extern"      => "",
-                    "vbpk"            => "",
-                    "bpk_status"      => "",
-                    "bpk_error_code"  => "",
-                    "bpk_error_note"  => "",
-    );
-    try{
-      $response = $this->soapClient->__soapCall("GetBPK", array($soap_request_data));
-      $result["bpk_status"]   = 3; //"resolved";
+    $result = [
+      "contact_id"      => $contact->contact_id,
+      "bpk_extern"      => "",
+      "vbpk"            => "",
+      "bpk_status"      => "",
+      "bpk_error_code"  => "",
+      "bpk_error_note"  => "",
+    ];
+    try {
+      $response = $this->soapClient->__soapCall("GetBPK", [$soap_request_data]);
+      // "resolved";
+      $result["bpk_status"]   = 3;
       $result['bpk_extern']   = $response->GetBPKReturn;
       $result['vbpk']         = $response->FremdBPK->FremdBPK;
-    } catch(SoapFault $fault) {
+    }
+    catch (SoapFault $fault) {
 
       // analyse failure
       $faultcodes = explode(":", $fault->faultcode);
       if (count($faultcodes) < 2) {
-        $result_status = "XXXX"; // internal error
-      } else {
+        // internal error
+        $result_status = "XXXX";
+      }
+      else {
         $result_status = $faultcodes[1];
       }
 
       if ($result_status == "F230") {
         // no match
-        $result['bpk_error_code'] = "F230"; // no match
+        $result['bpk_error_code'] = "F230";
         $result['bpk_error_note'] = $fault->getMessage();
-        $result["bpk_status"]     = 4; // "no_match"
+        // "no_match"
+        $result["bpk_status"] = 4;
 
-      } elseif ($result_status == "F231") {
+      }
+      elseif ($result_status == "F231") {
         if (isset($contact->contact_id) && empty($contact->postal_code)) {
           // we performed a lookup without postal code and got ambiguous results
           // check if we have a postal code we can retry with to make result unique
@@ -265,15 +276,19 @@ class CRM_Bpk_SoapLookup extends CRM_Bpk_Lookup {
           }
         }
         // no unique lookup result
-        $result['bpk_error_code'] = "F231"; // ambiguous
+        // ambiguous
+        $result['bpk_error_code'] = "F231";
         $result['bpk_error_note'] = $fault->getMessage();
-        $result["bpk_status"]     = 6; // "failed_ambiguous"
+        // "failed_ambiguous"
+        $result["bpk_status"] = 6;
 
-      } else {
+      }
+      else {
         // other error
         $result['bpk_error_code'] = $result_status;
         $result['bpk_error_note'] = $fault->getMessage();
-        $result["bpk_status"]     = 5; // "failed_error"
+        // "failed_error"
+        $result["bpk_status"] = 5;
       }
     }
 

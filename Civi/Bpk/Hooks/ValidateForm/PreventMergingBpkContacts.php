@@ -2,7 +2,6 @@
 
 namespace Civi\Bpk\Hooks\ValidateForm;
 
-use Civi;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoSubscriber;
 use CRM_Contact_Form_Merge;

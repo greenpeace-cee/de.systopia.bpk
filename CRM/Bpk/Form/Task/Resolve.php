@@ -33,15 +33,14 @@ class CRM_Bpk_Form_Task_Resolve extends CRM_Contact_Form_Task {
   /**
    * Compile task form
    */
-  function buildQuickForm() {
+  public function buildQuickForm() {
     CRM_Utils_System::setTitle(E::ts('Look up BPKs for %1 contacts',
-      array(1 => count($this->_contactIds))));
+      [1 => count($this->_contactIds)]));
 
     CRM_Core_Form::addDefaultButtons(E::ts("Query BPKs"));
   }
 
-
-  function postProcess() {
+  public function postProcess() {
     $total_count  = count($this->_contactIds);
     $failed_count = 0;
 
@@ -49,17 +48,20 @@ class CRM_Bpk_Form_Task_Resolve extends CRM_Contact_Form_Task {
     foreach ($this->_contactIds as $contact_id) {
       try {
         CRM_Bpk_Lookup::doSoapLookup(['contact_id' => $contact_id]);
-      } catch (Exception $e) {
+      }
+      catch (Exception $e) {
         $failed_count += 1;
       }
     }
 
     // add status message
-    CRM_Core_Session::setStatus(E::ts("%1 of %2 contacts queried.", array(
+    CRM_Core_Session::setStatus(E::ts("%1 of %2 contacts queried.", [
       1 => ($total_count - $failed_count),
-      2 => $total_count)),
+      2 => $total_count,
+    ]),
       E::ts('Success'), 'info');
 
     parent::postProcess();
   }
+
 }

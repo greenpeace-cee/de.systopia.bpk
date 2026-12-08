@@ -38,23 +38,22 @@ function civicrm_api3_bpk_lookup($params) {
   return civicrm_api3_create_success("{$result['success']} contacts resolved successfully, {$result['failed']} failures. Contacts (IDs) processed: {$result['contact_ids']}.");
 }
 
-
 /**
  * BPK.lookup parameters
  */
 function _civicrm_api3_bpk_lookup_spec(&$params) {
-  $params['limit'] = array(
+  $params['limit'] = [
     'name'         => 'limit',
     'api.required' => 0,
     'type'         => CRM_Utils_Type::T_INT,
     'title'        => 'Query Limit',
     'description'  => 'Maximum number of contacts to look up (default: 200)',
-    );
-  $params['contact_id'] = array(
+  ];
+  $params['contact_id'] = [
     'name'         => 'contact_id',
     'api.required' => 0,
     'type'         => CRM_Utils_Type::T_INT,
     'title'        => 'Contact ID',
     'description'  => 'Looks up bPK for the given contact (for testing)',
-    );
+  ];
 }
