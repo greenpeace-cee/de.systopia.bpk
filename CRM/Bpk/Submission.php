@@ -345,7 +345,7 @@ class CRM_Bpk_Submission {
     //  excluded contacts
     $excluded_contacts  = "tmp_bmf_exclusion_{$year}";
     $excluded_group_ids = $config->getGroupsExcludedFromSubmission();
-    $excl               = CRM_Bpk_CustomData::getGroupTable('bpk_submission_exclusion');
+    $excl               = CRM_Bpk_Config::getCustomGroupTable('bpk_submission_exclusion');
     $exclusion_activity_type_id = CRM_Bpk_Config::getExclusionActivityTypeID();
     $activity_status_ids = implode(',', CRM_Bpk_Config::getExclusionActivityStatusIDs());
     CRM_Core_DAO::executeQuery("DROP TABLE IF EXISTS `{$excluded_contacts}`;");
@@ -374,7 +374,8 @@ class CRM_Bpk_Submission {
     // TMP TABLE:
     //  eligible submissions
     $eligible_donations = "tmp_bmf_donations_{$year}";
-    $bpk_join  = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk', 'civicrm_contribution.contact_id');
+    $bpk_table = CRM_Bpk_Config::getCustomGroupTable('bpk');
+    $bpk_join  = "LEFT JOIN `{$bpk_table}` AS bpk ON bpk.entity_id = civicrm_contribution.contact_id";
 
     // compile where clause
     $where_clauses = $config->getDeductibleContributionWhereClauses();
@@ -432,8 +433,8 @@ class CRM_Bpk_Submission {
     // FINAL QUERY:
     //   all eligible donations that haven't been submitted in this way
     //   + all submissions without any eligible donation
-    $bpk_join1 = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk',  'donation.contact_id');
-    $bpk_join2 = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk2', 'submission2.contact_id');
+    $bpk_join1 = "LEFT JOIN `{$bpk_table}` AS bpk ON bpk.entity_id = donation.contact_id";
+    $bpk_join2 = "LEFT JOIN `{$bpk_table}` AS bpk2 ON bpk2.entity_id = submission2.contact_id";
     $sql_query = "
     SELECT
       donation.contact_id                         AS contact_id,

@@ -103,24 +103,20 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     } else {
       // load groups
       $group_ids = explode(',', $excluded_group_ids);
-      $group_names = [];
-      $groups = civicrm_api3('Group', 'get', [
-          'return'       => 'title,id',
-          'id'           => ['IN' => $group_ids],
-          'option.limit' => 0]);
-      foreach ($groups['values'] as $group) {
-        $group_names[] = $group['title'];
-      }
+      $group_names = \Civi\Api4\Group::get(FALSE)
+        ->addSelect('title')
+        ->addWhere('id', 'IN', $group_ids)
+        ->execute()
+        ->column('title');
       $group_name_list = '"' . implode('", "', $group_names) . '"';
 
       // check if contact is a member of those groups
-      $membership_count = 0;
-      foreach ($group_ids as $group_id) { // cannot use 'IN' => $group_ids in CiviCRM 4.6x
-        $membership = civicrm_api3('GroupContact', 'get', [
-            'group_id'   => $group_id,
-            'contact_id' => $contact_id]);
-        $membership_count += $membership['count'];
-      }
+      $membership_count = \Civi\Api4\GroupContact::get(FALSE)
+        ->addWhere('group_id', 'IN', $group_ids)
+        ->addWhere('contact_id', '=', $contact_id)
+        ->addWhere('status', '=', 'Added')
+        ->execute()
+        ->count();
 
       if ($membership_count > 0) {
         $this->assign('exclusion_group_status', E::ts("This contact is member of %2 of the excluding groups (%1). <strong>No contributions will be submitted!</strong>", [1 => $group_name_list, 2 => $membership_count]));
@@ -159,7 +155,8 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     try {
       $activity_type_id = CRM_Bpk_Config::getExclusionActivityTypeID();
       $activity_status_ids = implode(',', CRM_Bpk_Config::getExclusionActivityStatusIDs());
-      $FROM_TO_JOIN = CRM_Bpk_CustomData::createSQLJoin('bpk_submission_exclusion', 'exlusion', 'activity.id');
+      $exclusion_table = CRM_Bpk_Config::getCustomGroupTable('bpk_submission_exclusion');
+      $FROM_TO_JOIN = "LEFT JOIN `{$exclusion_table}` AS exclusion ON exclusion.entity_id = activity.id";
       $query_sql = "
         SELECT bpk_exclusion_from, bpk_exclusion_to
         FROM civicrm_activity_contact ac

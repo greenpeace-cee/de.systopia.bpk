@@ -81,8 +81,8 @@ class CRM_Bpk_ContractTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Tes
       'source_contact_id' => $contactId,
       'target_id' => $contactId,
       'status_id' => 'Completed',
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_from') => 2020,
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_to') => 2023,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_from') => 2020,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_to') => 2023,
     ])['id'];
 
     $row = CRM_Core_DAO::executeQuery(

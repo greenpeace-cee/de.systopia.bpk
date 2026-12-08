@@ -78,7 +78,17 @@ class CRM_Bpk_Config {
   }
 
   public function getTableName() {
-    return CRM_Bpk_CustomData::getGroupTable("bpk");
+    return self::getCustomGroupTable('bpk');
+  }
+
+  /**
+   * The table of one of the extension's custom groups
+   *
+   * @param string $groupName
+   *   "bpk" or "bpk_submission_exclusion"
+   */
+  public static function getCustomGroupTable(string $groupName): string {
+    return CRM_Core_BAO_CustomGroup::getGroup(['name' => $groupName])['table_name'];
   }
 
   /**
@@ -247,33 +257,19 @@ class CRM_Bpk_Config {
    * Get the exclusion activity type or '0' if not found
    */
   public static function getExclusionActivityTypeID() {
-    try {
-      return civicrm_api3('OptionValue', 'getvalue', [
-          'return'          => 'value',
-          'option_group_id' => 'activity_type',
-          'name'            => 'bpk_submission_exclusion']);
-    } catch (Exception $ex) {
-      CRM_Core_Error::debug_log_message("BPK: Couldn't find submission exclusion activity type. Error was: " . $ex->getMessage());
-      return '0';
-    }
+    return CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'bpk_submission_exclusion') ?: '0';
   }
 
   /**
    * Get accepted activity status IDs
    *
    * @return array activity status IDs
-   * @throws \CiviCRM_API3_Exception
    */
   public static function getExclusionActivityStatusIDs() {
-    $statuses = [];
-    $result = civicrm_api3('OptionValue', 'get', [
-      'return'          => 'value',
-      'option_group_id' => 'activity_status',
-      'name'            => ['IN' => ['Scheduled', 'Completed']]
-    ]);
-    foreach ($result['values'] as $status) {
-      $statuses[] = $status['value'];
-    }
-    return $statuses;
+    return [
+      CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Scheduled'),
+      CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Completed'),
+    ];
   }
+
 }

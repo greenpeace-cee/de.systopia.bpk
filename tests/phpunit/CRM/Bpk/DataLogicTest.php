@@ -140,9 +140,9 @@ class CRM_Bpk_DataLogicTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Te
 
     $this->callAPISuccess('Contact', 'create', [
       'id' => $contactId,
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_status') => '4',
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_extern') => self::RESOLVED_ROW['bpk_extern'],
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_error_code') => 'F230',
+      self::customFieldKey('bpk.bpk_status') => '4',
+      self::customFieldKey('bpk.bpk_extern') => self::RESOLVED_ROW['bpk_extern'],
+      self::customFieldKey('bpk.bpk_error_code') => 'F230',
     ]);
 
     $row = array_map('strval', $this->getBpkRow($contactId));

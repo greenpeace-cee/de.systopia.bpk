@@ -50,8 +50,8 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
       'source_contact_id' => CRM_Core_Session::getLoggedInContactID(),
       'target_id' => $contactId,
       'status_id' => 'Completed',
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_from') => 2021,
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_to') => 2022,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_from') => 2021,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_to') => 2022,
     ]);
     $this->callAPISuccess('Contribution', 'create', [
       'contact_id' => $contactId,
@@ -143,7 +143,7 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     CRM_Utils_Hook::pageRun($page);
 
     $vars = CRM_Core_Resources::singleton()->getSettings()['vars']['bpk'];
-    $this->assertSame((string) CRM_Bpk_CustomData::getGroupID('bpk'), (string) $vars['bpk_group_id']);
+    $this->assertSame((string) CRM_Core_BAO_CustomGroup::getGroup(['name' => 'bpk'])['id'], (string) $vars['bpk_group_id']);
     $this->assertStringContainsString('civicrm/bpk/update', $vars['resolve_url']);
     $this->assertStringContainsString("cid={$contactId}", html_entity_decode($vars['resolve_url']));
     $this->assertNotNull(CRM_Core_Region::instance('page-footer')->get('de.systopia.bpk:js/summary_view_button.js'));

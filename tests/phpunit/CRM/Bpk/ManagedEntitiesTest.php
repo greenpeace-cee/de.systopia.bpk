@@ -47,7 +47,6 @@ class CRM_Bpk_ManagedEntitiesTest extends CRM_Bpk_Test_BpkTestCase {
     $managed = (int) CRM_Core_DAO::singleValueQuery($countManaged);
     CRM_Core_DAO::executeQuery("DELETE FROM civicrm_managed WHERE module = 'de.systopia.bpk' AND entity_type <> 'Job'");
     CRM_Core_ManagedEntities::singleton()->reconcile(['de.systopia.bpk']);
-    self::resetStatics(CRM_Bpk_CustomData::class, ['custom_group_cache' => []]);
 
     $this->assertSame($managed, (int) CRM_Core_DAO::singleValueQuery($countManaged));
 

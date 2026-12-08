@@ -42,20 +42,17 @@ class CRM_Bpk_DataLogic {
     if (!in_array($op, ['create', 'edit'])) return;
     if (!self::hasRelevantChanges($id, $params)) return;
 
-    // Relevant changes detected => reset BPKs
-    $reset = [
-      'id'                  => $id,
-      'bpk.bpk_error_code'  => '',
-      'bpk.bpk_error_note'  => '',
-      'bpk.bpk_extern'      => '',
-      'bpk.bpk_lookup_date' => NULL,
-      'bpk.bpk_status'      => self::STATUS_UNKNOWN,
-      'bpk.vbpk'            => '',
+    // Relevant changes detected => reset BPKs (the lookup date stays)
+    \Civi::$statics[__CLASS__]['scheduled_reset'] = [
+      'id' => $id,
+      'values' => [
+        'bpk.bpk_error_code' => '',
+        'bpk.bpk_error_note' => '',
+        'bpk.bpk_extern' => '',
+        'bpk.bpk_status' => self::STATUS_UNKNOWN,
+        'bpk.vbpk' => '',
+      ],
     ];
-
-    CRM_Bpk_CustomData::resolveCustomFields($reset);
-
-    \Civi::$statics[__CLASS__]['scheduled_reset'] = $reset;
   }
 
   /**
@@ -84,11 +81,12 @@ class CRM_Bpk_DataLogic {
       ->execute()
       ->first();
 
-    $contact['birth_date'] = date('Y-m-d', strtotime($contact['birth_date']));
+    $normalizeDate = fn ($date) => empty($date) ? NULL : date('Y-m-d', strtotime($date));
+    $contact['birth_date'] = $normalizeDate($contact['birth_date']);
 
     // Check for differences
     foreach ($update as $key => $new_value) {
-      $new_value = $key === 'birth_date' ? date('Y-m-d', strtotime($new_value)) : $new_value;
+      $new_value = $key === 'birth_date' ? $normalizeDate($new_value) : $new_value;
 
       if ($new_value !== $contact[$key]) return TRUE;
     }
@@ -103,7 +101,11 @@ class CRM_Bpk_DataLogic {
     if (!empty(\Civi::$statics[__CLASS__]['scheduled_reset'])) {
       if (!empty(\Civi::$statics[__CLASS__]['reset_recursion'])) return; // avoid catching own reset
       \Civi::$statics[__CLASS__]['reset_recursion'] = TRUE;
-      civicrm_api3('Contact', 'create', \Civi::$statics[__CLASS__]['scheduled_reset']);
+      $reset = \Civi::$statics[__CLASS__]['scheduled_reset'];
+      Api4\Contact::update(FALSE)
+        ->addWhere('id', '=', $reset['id'])
+        ->setValues($reset['values'])
+        ->execute();
       \Civi::$statics[__CLASS__]['scheduled_reset'] = NULL;
       \Civi::$statics[__CLASS__]['reset_recursion'] = FALSE;
     }
@@ -164,10 +166,7 @@ class CRM_Bpk_DataLogic {
 
       // execute the update
       if (!empty($update)) {
-        \Civi::$statics[__CLASS__]['recursion'] = TRUE;
-        $update['id'] = $entityID;
-        civicrm_api3('Contact', 'create', $update);
-        \Civi::$statics[__CLASS__]['recursion'] = FALSE;
+        self::saveAsGiven((int) $entityID, $update);
       }
     }
   }
@@ -176,14 +175,18 @@ class CRM_Bpk_DataLogic {
    * Save bPK fields as given: the fields processCustomHook() clears on edits
    * are kept, e.g. the error code and note of a lookup.
    *
-   * @param array $params
-   *   API3 Contact.create parameters
+   * @param int $contactId
+   * @param array $values
+   *   Fields like "bpk.bpk_status"
    */
-  public static function saveAsGiven(array $params): void {
+  public static function saveAsGiven(int $contactId, array $values): void {
     $recursion = \Civi::$statics[__CLASS__]['recursion'] ?? FALSE;
     \Civi::$statics[__CLASS__]['recursion'] = TRUE;
     try {
-      civicrm_api3('Contact', 'create', $params);
+      Api4\Contact::update(FALSE)
+        ->addWhere('id', '=', $contactId)
+        ->setValues($values)
+        ->execute();
     }
     finally {
       \Civi::$statics[__CLASS__]['recursion'] = $recursion;
@@ -210,7 +213,9 @@ class CRM_Bpk_DataLogic {
     foreach ($customData as &$customFieldData) {
       if ($customFieldData['column_name'] == $col_name) {
         if ($customFieldData['value'] != $value) {
-          $update["custom_{$customFieldData['custom_field_id']}"] = $value;
+          $field = CRM_Core_BAO_CustomField::getField((int) $customFieldData['custom_field_id']);
+          // an empty date is NULL
+          $update["bpk.{$field['name']}"] = ($value === '' && $field['data_type'] === 'Date') ? NULL : $value;
         }
         return;
       }
@@ -221,10 +226,7 @@ class CRM_Bpk_DataLogic {
    * get the ID of the bpk group
    */
   public static function getBpkGroupID() {
-    if (!isset(\Civi::$statics[__CLASS__]['bpk_group_id'])) {
-      \Civi::$statics[__CLASS__]['bpk_group_id'] = civicrm_api3('CustomGroup', 'getvalue', array('name' => 'bpk', 'return' => 'id'));
-    }
-    return \Civi::$statics[__CLASS__]['bpk_group_id'];
+    return CRM_Core_BAO_CustomGroup::getGroup(['name' => 'bpk'])['id'];
   }
 
   /**

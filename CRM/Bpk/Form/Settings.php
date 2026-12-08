@@ -216,8 +216,8 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
 
   protected function getGroups() {
     $group_list = [];
-    $groups = civicrm_api3('Group', 'get', ['option.limit' => 0, 'return' => 'id,name']);
-    foreach ($groups['values'] as $group) {
+    $groups = \Civi\Api4\Group::get(FALSE)->addSelect('id', 'name')->execute();
+    foreach ($groups as $group) {
       $group_list[$group['id']] = "{$group['name']} [{$group['id']}]";
     }
     return $group_list;

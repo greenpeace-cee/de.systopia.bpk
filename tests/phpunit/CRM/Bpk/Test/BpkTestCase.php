@@ -124,13 +124,6 @@ abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase impl
   public function setUp(): void {
     parent::setUp();
     $this->requestUri = $_SERVER['REQUEST_URI'] ?? NULL;
-    self::resetStatics(CRM_Bpk_CustomData::class, [
-      'custom_group2name' => NULL,
-      'custom_group2table_name' => NULL,
-      'custom_group_cache' => [],
-      'custom_group_spec_cache' => [],
-      'custom_field_cache' => [],
-    ]);
     if (self::$szr) {
       self::$szr->reset();
     }
@@ -145,17 +138,6 @@ abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase impl
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
     \CRM_Core_Session::singleton()->reset();
     parent::tearDown();
-  }
-
-  /**
-   * Set static properties of a class (caches that would leak between tests).
-   */
-  protected static function resetStatics(string $class, array $values): void {
-    \Closure::bind(function () use ($values) {
-      foreach ($values as $name => $value) {
-        static::${$name} = $value;
-      }
-    }, NULL, $class)();
   }
 
   /**
@@ -187,6 +169,16 @@ abstract class CRM_Bpk_Test_BpkTestCase extends \PHPUnit\Framework\TestCase impl
   protected function setBpkSettings(array $values): void {
     $settings = \Civi::settings()->get('bpk_settings') ?: [];
     \Civi::settings()->set('bpk_settings', $values + $settings);
+  }
+
+  /**
+   * The API3 key of a custom field.
+   *
+   * @param string $name
+   *   "<group name>.<field name>"
+   */
+  protected static function customFieldKey(string $name): string {
+    return 'custom_' . CRM_Core_BAO_CustomField::getFieldByName($name)['id'];
   }
 
   /**

@@ -142,7 +142,7 @@ function bpk_civicrm_pageRun(&$page) {
     $contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
     CRM_Core_Resources::singleton()->addVars('bpk', array(
       'resolve_url'  => CRM_Bpk_Page_UpdateBPK::getUrl((int) $contact_id),
-      'bpk_group_id' => civicrm_api3('CustomGroup', 'getvalue', array('name' => 'bpk', 'return' => 'id'))
+      'bpk_group_id' => CRM_Core_BAO_CustomGroup::getGroup(['name' => 'bpk'])['id'],
     ));
 
     CRM_Core_Resources::singleton()->addScriptFile('de.systopia.bpk', 'js/summary_view_button.js');

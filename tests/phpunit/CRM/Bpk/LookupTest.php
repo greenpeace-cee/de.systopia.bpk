@@ -271,21 +271,30 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
     $this->assertSame(['RecentNoMatch'], array_column($szr->getLookups(), 'GivenName'));
   }
 
+  public static function unknownFaultProvider(): array {
+    return [
+      'SOAP fault code' => [NULL, 'Server'],
+      'unknown SZR code' => ['F999', 'F999'],
+    ];
+  }
+
   /**
-   * A fault code that isn't an option of the error code field stops the run:
-   * saving the result fails. The contact keeps its record.
+   * A fault code that isn't an option of the error code field stops the run.
+   * The contact keeps its record.
+   *
+   * @dataProvider unknownFaultProvider
    */
-  public function testUnknownFaultCodeStopsRun(): void {
+  public function testUnknownFaultCodeStopsRun(?string $fault, string $code): void {
     $szr = $this->useFakeSzr();
     $firstId = $this->createIndividual(['first_name' => 'First']);
     $this->setBpkRow($firstId, ['status' => 1]);
     $secondId = $this->createIndividual(['first_name' => 'Second']);
     $this->setBpkRow($secondId, ['status' => 4, 'lookup_date' => date('Y-m-d H:i:s', strtotime('-100 days'))]);
-    $szr->fault(NULL);
+    $szr->fault($fault);
 
     $result = $this->callAPIFailure('Bpk', 'lookup', []);
 
-    $this->assertStringContainsString("'Server' is not a valid option", $result['error_message']);
+    $this->assertStringContainsString("'{$code}' is not a valid option", $result['error_message']);
     $this->assertSame(['First'], array_column($szr->getLookups(), 'GivenName'));
     $this->assertSame('1', $this->getBpkRow($firstId)['status']);
     $this->assertSame('4', $this->getBpkRow($secondId)['status']);

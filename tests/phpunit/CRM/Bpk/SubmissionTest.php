@@ -314,8 +314,8 @@ class CRM_Bpk_SubmissionTest extends CRM_Bpk_Test_BpkTestCase {
       'source_contact_id' => $this->createDonor('Recorder', NULL),
       'target_id' => $contactId,
       'status_id' => $status,
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_from') => $from,
-      CRM_Bpk_CustomData::getCustomFieldKey('bpk_submission_exclusion', 'bpk_exclusion_to') => $to,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_from') => $from,
+      self::customFieldKey('bpk_submission_exclusion.bpk_exclusion_to') => $to,
     ]);
   }
 

@@ -188,32 +188,30 @@ abstract class CRM_Bpk_Lookup {
    * Store result in contact
    */
   protected function storeResult($result) {
-    $update = array(
-      'id'                 => $result['contact_id'],
-      'bpk.bpk_extern'     => $result['bpk_extern'],
-      'bpk.vbpk'           => $result['vbpk'],
-      'bpk.bpk_status'     => $result['bpk_status'],
-      'bpk.bpk_error_code' => $result['bpk_error_code'],
-      'bpk.bpk_error_note' => $result['bpk_error_note'],
-      'bpk.bpk_lookup_date' => date('YmdHis')
-    );
-    CRM_Bpk_CustomData::resolveCustomFields($update);
-    CRM_Bpk_DataLogic::saveAsGiven($update);
+    $code = $result['bpk_error_code'];
+    if ($code !== '' && !array_key_exists($code, CRM_Core_OptionGroup::values('bpk_error_code', FALSE, FALSE, FALSE, NULL, 'label', FALSE))) {
+      throw new CRM_Core_Exception("'{$code}' is not a valid option for field bpk_error_code");
+    }
+    CRM_Bpk_DataLogic::saveAsGiven((int) $result['contact_id'], [
+      'bpk.bpk_extern'      => $result['bpk_extern'],
+      'bpk.vbpk'            => $result['vbpk'],
+      'bpk.bpk_status'      => $result['bpk_status'],
+      'bpk.bpk_error_code'  => $result['bpk_error_code'],
+      'bpk.bpk_error_note'  => $result['bpk_error_note'],
+      'bpk.bpk_lookup_date' => date('Y-m-d H:i:s'),
+    ]);
   }
 
   /**
    * reset contact's BPK information
    */
   public static function resetBPK($contact_id) {
-    $update = array(
-      'id'                 => $contact_id,
+    CRM_Bpk_DataLogic::saveAsGiven((int) $contact_id, [
       'bpk.bpk_extern'     => '',
       'bpk.vbpk'           => '',
-      'bpk.bpk_status'     => 1, // unknown
+      'bpk.bpk_status'     => CRM_Bpk_DataLogic::STATUS_UNKNOWN,
       'bpk.bpk_error_code' => '',
       'bpk.bpk_error_note' => 'reset: ' . date('Y-m-d'),
-    );
-    CRM_Bpk_CustomData::resolveCustomFields($update);
-    CRM_Bpk_DataLogic::saveAsGiven($update);
+    ]);
   }
 }
