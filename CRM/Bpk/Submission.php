@@ -337,7 +337,7 @@ class CRM_Bpk_Submission {
         }
         $duplicate_list .= "</li>";
       }
-      CRM_Core_Session::setStatus(E::ts("There are still %1 duplicates (identical BPK) in the system. Please resolve these first: " . $duplicate_list, array(1 => count($bpk_duplicates))), E::ts('Duplicate BPKs!'), 'error');
+      CRM_Core_Session::setStatus(E::ts('There are still %1 duplicates (identical BPK) in the system. Please resolve these first:', [1 => count($bpk_duplicates)]) . ' ' . $duplicate_list, E::ts('Duplicate BPKs!'), 'error');
       return;
     }
 

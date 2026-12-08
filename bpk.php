@@ -79,9 +79,9 @@ function bpk_civicrm_enable() {
 }
 
 /**
- * Implements bpk_civicrm_tabset()
+ * Implements hook_civicrm_tabset().
  *
- * Will inject the BMF Submissions tab
+ * Adds the BMF Submissions tab to contacts.
  */
 function bpk_civicrm_tabset($tabsetName, &$tabs, $context) {
   if ($tabsetName == 'civicrm/contact/view' && !empty($context['contact_id']) && CRM_Core_Permission::check('access CiviContribute')) {
@@ -136,8 +136,7 @@ function bpk_civicrm_pageRun(&$page) {
 /**
  * Implements hook_civicrm_pre().
  *
- * Will make sure that edits to contact/bpks will be
- *  handled correctly
+ * Resets the bPK when name or birth date of an individual change.
  */
 function bpk_civicrm_pre($op, $objectName, $id, &$params) {
   if ($objectName == 'Individual') {
@@ -157,11 +156,8 @@ function bpk_civicrm_post($op, $objectName, $objectId, &$objectRef) {
 /**
  * Implements hook_civicrm_validateForm().
  *
- * @param string $formName
- * @param array $fields
- * @param array $files
- * @param CRM_Core_Form $form
- * @param array $errors
+ * Changes of name or birth date of a contact with a resolved bPK are checked
+ * against the SZR.
  */
 function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors) {
   if (
@@ -247,9 +243,7 @@ function bpk_civicrm_validateForm($formName, &$fields, &$files, &$form, &$errors
 }
 
 /**
- * Add CiviContract permissions
- *
- * @param $permissions
+ * Implements hook_civicrm_permission().
  */
 function bpk_civicrm_permission(&$permissions) {
   $permissions['administer BPK'] = [
@@ -263,14 +257,12 @@ function bpk_civicrm_permission(&$permissions) {
 }
 
 /**
- * Implements hook_civicrm_pre().
+ * Implements hook_civicrm_custom().
  *
- * Will make sure that edits to contact/bpks will be
- *  handled correctly
+ * Clears bPK fields that don't fit a newly saved status.
  */
 function bpk_civicrm_custom( $op, $groupID, $entityID, &$params ) {
   if ($op == 'edit' || $op == 'create') {
     CRM_Bpk_DataLogic::processCustomHook($op, $groupID, $entityID, $params);
   }
 }
-

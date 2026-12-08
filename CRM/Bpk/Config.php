@@ -14,16 +14,28 @@
 | written permission from the original author(s).        |
 +--------------------------------------------------------*/
 
-use CRM_Bpk_ExtensionUtil as E;
-
 /**
  * Configurations
  */
 class CRM_Bpk_Config {
 
-  // default limit
+  /**
+   * Contacts per lookup run, unless the run sets a limit.
+   *
+   * @var int
+   */
   private $limit = 200;
+
+  /**
+   * Last number used for a submission reference.
+   *
+   * @var int
+   */
   private $id_counter = 0;
+
+  /**
+   * @var string|null
+   */
   private $reference_salt = NULL;
 
 

@@ -36,7 +36,7 @@ class PreventMergingBpkContacts extends AutoSubscriber {
       $event->errors = [];
     }
 
-    $event->errors['_qf_default'] = E::ts('The selected contacts have different BPKs, meaning they are very likely not the same person. If you\'re 100% sure there is a data error, please remove the BPK from one of the two contacts before trying again.');
+    $event->errors['_qf_default'] = E::ts("The selected contacts have different BPKs, meaning they are very likely not the same person. If you're 100% sure there is a data error, please remove the BPK from one of the two contacts before trying again.");
   }
 
   public static function getContactBpk(int $contactId): string {
