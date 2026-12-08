@@ -94,8 +94,7 @@ class CRM_Bpk_ValidateFormTest extends CRM_Bpk_Test_BpkTestCase implements \Civi
   }
 
   /**
-   * "administer BPK" declares `implied_by` "administer CiviCRM", which CiviCRM
-   * 5.69 ignores.
+   * Only "administer BPK" allows the confirmation, "administer CiviCRM" doesn't.
    */
   public function testAdministerCiviCrmDoesNotAllowConfirmation(): void {
     $this->setPermissions(['access CiviCRM', 'edit all contacts', 'administer CiviCRM']);

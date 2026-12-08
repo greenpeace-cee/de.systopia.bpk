@@ -289,7 +289,6 @@ function bpk_civicrm_permission(&$permissions) {
   $permissions['administer BPK'] = [
     'label'       => E::ts('BPK: Administer BPKs'),
     'description' => E::ts('Allow administration of BPKs'),
-    'implied_by'  => ['administer CiviCRM'],
   ];
 }
 
