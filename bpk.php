@@ -70,28 +70,12 @@ function bpk_civicrm_install() {
 }
 
 /**
- * Implements hook_civicrm_postInstall().
- *
- * @link http://wiki.civicrm.org/confluence/display/CRMDOC/hook_civicrm_postInstall
- */
-function bpk_civicrm_postInstall() {
-  CRM_Bpk_Config::installScheduledJob();
-}
-
-/**
  * Implements hook_civicrm_enable().
  *
- * @link http://wiki.civicrm.org/confluence/display/CRMDOC/hook_civicrm_enable
+ * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_enable
  */
 function bpk_civicrm_enable() {
   _bpk_civix_civicrm_enable();
-
-  $customData = new CRM_Bpk_CustomData('de.systopia.bpk');
-  $customData->syncOptionGroup(__DIR__ . '/resources/bpk_error_code_option_group.json');
-  $customData->syncOptionGroup(__DIR__ . '/resources/bpk_status_option_group.json');
-  $customData->syncCustomGroup(__DIR__ . '/resources/bpk_custom_group.json');
-  $customData->syncOptionGroup(__DIR__ . '/resources/bpk_exclusion_activity_type.json');
-  $customData->syncCustomGroup(__DIR__ . '/resources/bpk_exclusion_custom_field.json');
 }
 
 /**

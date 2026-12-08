@@ -26,7 +26,6 @@ class CRM_Bpk_Config {
   private $id_counter = 0;
   private $reference_salt = NULL;
 
-  protected $jobs = NULL;
 
 
   /**
@@ -89,39 +88,6 @@ class CRM_Bpk_Config {
    */
   public function setSettings($settings) {
     Civi::settings()->set('bpk_settings', $settings);
-  }
-
-  /**
-   * Install a scheduled job if there isn't one already
-   */
-  public static function installScheduledJob() {
-    $config = self::singleton();
-    $jobs = $config->getScheduledJobs();
-    if (empty($jobs)) {
-      // none found? create a new one
-      civicrm_api3('Job', 'create', array(
-        'api_entity'    => 'Bpk',
-        'api_action'    => 'lookup',
-        'run_frequency' => 'Hourly',
-        'name'          => E::ts('Run bPK Lookup'),
-        'description'   => E::ts('Will try to resolve the bPK for contacts that don\'t have one'),
-        'is_active'     => '0'));
-    }
-  }
-
-  /**
-   * get all scheduled jobs that trigger the dispatcher
-   */
-  public function getScheduledJobs() {
-    if ($this->jobs === NULL) {
-      // find all scheduled jobs calling Sqltask.execute
-      $query = civicrm_api3('Job', 'get', array(
-        'api_entity'   => 'Bpk',
-        'api_action'   => 'lookup',
-        'option.limit' => 0));
-      $this->jobs = $query['values'];
-    }
-    return $this->jobs;
   }
 
   /**

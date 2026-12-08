@@ -100,28 +100,6 @@ class CRM_Bpk_ContractTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Tes
   }
 
   /**
-   * Enabling the extension again keeps the custom fields, options and data.
-   */
-  public function testEnableKeepsCustomData(): void {
-    $contactId = $this->createIndividual();
-    $this->setBpkRow($contactId, ['bpk_extern' => self::makeBpk('x'), 'status' => 3, 'error_code' => 'F401']);
-    $snapshot = function (): array {
-      return [
-        CRM_Core_DAO::executeQuery("SELECT f.id, f.name, f.column_name, f.option_group_id FROM civicrm_custom_field f INNER JOIN civicrm_custom_group g ON g.id = f.custom_group_id WHERE g.name IN ('bpk', 'bpk_submission_exclusion') ORDER BY f.id")->fetchAll(),
-        CRM_Core_DAO::executeQuery("SELECT v.id, v.name, v.value FROM civicrm_option_value v INNER JOIN civicrm_option_group g ON g.id = v.option_group_id WHERE g.name IN ('bpk_status', 'bpk_error_code') OR v.name = 'bpk_submission_exclusion' ORDER BY v.id")->fetchAll(),
-      ];
-    };
-    $before = $snapshot();
-
-    bpk_civicrm_enable();
-    self::resetStatics(CRM_Bpk_CustomData::class, ['custom_group_cache' => []]);
-
-    $this->assertSame($before, $snapshot());
-    $this->assertSame(self::makeBpk('x'), $this->getBpkRow($contactId)['bpk_extern']);
-    $this->assertSame('F401', $this->getBpkRow($contactId)['error_code']);
-  }
-
-  /**
    * Checking for a resolved bPK through the status field and the option value
    * named "resolved".
    */

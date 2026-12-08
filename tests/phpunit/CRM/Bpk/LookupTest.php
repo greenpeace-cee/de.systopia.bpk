@@ -312,20 +312,6 @@ class CRM_Bpk_LookupTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\
     $this->assertCount(3, $szr->getRequests());
   }
 
-  /**
-   * The job is created at installation, inactive.
-   */
-  public function testScheduledJob(): void {
-    CRM_Bpk_Config::installScheduledJob();
-
-    $jobs = $this->callAPISuccess('Job', 'get', ['api_entity' => 'Bpk', 'api_action' => 'lookup'])['values'];
-    $this->assertCount(1, $jobs);
-    $job = reset($jobs);
-    $this->assertSame('Run bPK Lookup', $job['name']);
-    $this->assertSame('Hourly', $job['run_frequency']);
-    $this->assertSame('0', $job['is_active']);
-  }
-
   public function testContactIdLooksUpAnyIndividual(): void {
     $szr = $this->useFakeSzr();
     $contactId = $this->createIndividual();
