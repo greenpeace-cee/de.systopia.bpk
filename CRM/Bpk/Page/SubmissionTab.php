@@ -177,7 +177,7 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
 
     } catch (Exception $ex) {
       // something didn't work
-      CRM_Core_Error::debug_log_message("Error in BPK exclusion: " . $ex->getMessage());
+      Civi::log()->error("Error in BPK exclusion: " . $ex->getMessage());
     }
 
     return $excluded_years;
