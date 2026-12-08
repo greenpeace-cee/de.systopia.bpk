@@ -32,14 +32,16 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     $where_clauses = $config->getDeductibleContributionWhereClauses();
     $where_clauses[] = "(civicrm_contribution.contact_id = %1)";
     $where_clause = implode(' AND ', $where_clauses);
+    // the year as in the submission: revenue recognition date, if set
+    $year = "YEAR(IFNULL(civicrm_contribution.revenue_recognition_date, civicrm_contribution.receive_date))";
     $query = CRM_Core_DAO::executeQuery("
       SELECT
-        YEAR(civicrm_contribution.receive_date) AS year,
+        {$year} AS year,
         SUM(civicrm_contribution.total_amount - civicrm_contribution.non_deductible_amount)  AS amount
       FROM civicrm_contribution
       WHERE {$where_clause}
-      GROUP BY YEAR(civicrm_contribution.receive_date)
-      ORDER BY YEAR(civicrm_contribution.receive_date);", array(1 => array($contact_id, 'Integer')));
+      GROUP BY {$year}
+      ORDER BY {$year};", array(1 => array($contact_id, 'Integer')));
     while ($query->fetch()) {
       $annual_donations[$query->year] = $query->amount;
     }

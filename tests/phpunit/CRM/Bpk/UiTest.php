@@ -56,8 +56,17 @@ class CRM_Bpk_UiTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Test\Tran
     $this->callAPISuccess('Contribution', 'create', [
       'contact_id' => $contactId,
       'financial_type_id' => 'Donation',
-      'total_amount' => 120,
+      'total_amount' => 100,
       'receive_date' => '2024-03-01',
+      'contribution_status_id' => 'Completed',
+    ]);
+    // counts for the year of its revenue recognition date
+    $this->callAPISuccess('Contribution', 'create', [
+      'contact_id' => $contactId,
+      'financial_type_id' => 'Donation',
+      'total_amount' => 20,
+      'receive_date' => '2025-01-10',
+      'revenue_recognition_date' => '2024-12-31',
       'contribution_status_id' => 'Completed',
     ]);
     $first = $this->addSubmission(2024, 'GP-250101-001', '2025-01-01 10:00:00');
