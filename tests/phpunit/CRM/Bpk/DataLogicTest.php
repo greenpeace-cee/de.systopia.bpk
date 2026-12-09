@@ -19,6 +19,23 @@ class CRM_Bpk_DataLogicTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Te
     'lookup_date' => '2026-01-01 10:00:00',
   ];
 
+  /**
+   * Listeners added by a test, by event name.
+   *
+   * @var callable[][]
+   */
+  private $listeners = [];
+
+  public function tearDown(): void {
+    foreach ($this->listeners as $event => $listeners) {
+      foreach ($listeners as $listener) {
+        Civi::dispatcher()->removeListener($event, $listener);
+      }
+    }
+    $this->listeners = [];
+    parent::tearDown();
+  }
+
   public static function relevantChangeProvider(): array {
     return [
       'first name' => [['first_name' => 'Marie']],
@@ -57,6 +74,49 @@ class CRM_Bpk_DataLogicTest extends CRM_Bpk_Test_BpkTestCase implements \Civi\Te
       ->execute();
 
     $this->assertResetRow($contactId);
+  }
+
+  /**
+   * Another pre hook changes the first name before it's saved, early or at
+   * the priority of functional hooks.
+   */
+  public static function changedByOtherHookProvider(): array {
+    return [
+      'changed back to the stored name, early' => [0, 'maria', 'Maria', FALSE],
+      'changed back to the stored name, functional hook' => [-100, 'maria', 'Maria', FALSE],
+      'changed away from the stored name, early' => [0, 'Maria', 'Marie', TRUE],
+      'changed away from the stored name, functional hook' => [-100, 'Maria', 'Marie', TRUE],
+    ];
+  }
+
+  /**
+   * The reset depends on the name that is saved, not on the name passed in.
+   *
+   * @dataProvider changedByOtherHookProvider
+   */
+  public function testResetFollowsNameChangedByOtherHook(int $priority, string $sent, string $saved, bool $reset): void {
+    $contactId = $this->createIndividual();
+    $this->setBpkRow($contactId, self::RESOLVED_ROW);
+    $listener = function (\Civi\Core\Event\PreEvent $event) use ($sent, $saved) {
+      if ($event->entity === 'Individual' && ($event->params['first_name'] ?? NULL) === $sent) {
+        $event->params['first_name'] = $saved;
+      }
+    };
+    Civi::dispatcher()->addListener('hook_civicrm_pre', $listener, $priority);
+    $this->listeners['hook_civicrm_pre'][] = $listener;
+
+    Contact::update(FALSE)
+      ->addWhere('id', '=', $contactId)
+      ->addValue('first_name', $sent)
+      ->execute();
+
+    $this->assertSame($saved, Contact::get(FALSE)->addWhere('id', '=', $contactId)->execute()->single()['first_name']);
+    if ($reset) {
+      $this->assertResetRow($contactId);
+    }
+    else {
+      $this->assertSame(self::RESOLVED_ROW, $this->getBpkRow($contactId));
+    }
   }
 
   public function testUnchangedPersonDataKeepsBpk(): void {

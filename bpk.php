@@ -138,26 +138,6 @@ function bpk_civicrm_pageRun(&$page) {
 }
 
 /**
- * Implements hook_civicrm_pre().
- *
- * Resets the bPK when name or birth date of an individual change.
- */
-function bpk_civicrm_pre($op, $objectName, $id, &$params) {
-  if ($objectName == 'Individual') {
-    CRM_Bpk_DataLogic::processContactPreHook($op, $id, $params);
-  }
-}
-
-/**
- * POST hook only used to send pending BPK resets
- */
-function bpk_civicrm_post($op, $objectName, $objectId, &$objectRef) {
-  if ($objectName == 'Individual') {
-    CRM_Bpk_DataLogic::sendPendingBPKRequests();
-  }
-}
-
-/**
  * Implements hook_civicrm_validateForm().
  *
  * Changes of name or birth date of a contact with a resolved bPK are checked
