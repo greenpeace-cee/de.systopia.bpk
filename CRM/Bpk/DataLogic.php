@@ -33,6 +33,12 @@ class CRM_Bpk_DataLogic {
   const STATUS_AMBIG    = 6;
 
   /**
+   * Statuses of a bPK that belongs to the contact's name and birth date:
+   * merges keep that data with it (merge screen check, xdedupe resolver).
+   */
+  const VALID_STATUSES = [self::STATUS_MANUAL, self::STATUS_RESOLVED];
+
+  /**
    * detect relevant changes and
    *  reset BPK
    */

@@ -34,8 +34,8 @@ cv en de.systopia.bpk
   `limit`. Parameters like `limit_1-3=500` set the limit between 1:00 and 3:00.
 * Lookups without a result are retried after 90 days (setting `bpk_lookup_retry_interval`); internal and server
   errors (`XXXX`, `F5…`) on every run.
-* Permissions: "administer BPK" (confirm name or birth date changes that don't match the bPK), "manage BMF
-  submissions" (annual submission, search task "Generate Tax Submission XML").
+* Permissions: "administer BPK" (confirm name or birth date changes that don't match the bPK, also when merging),
+  "manage BMF submissions" (annual submission, search task "Generate Tax Submission XML").
 
 ## Data and APIs
 
@@ -46,7 +46,10 @@ cv en de.systopia.bpk
 * Entities `BmfsaSubmission` and `BmfsaRecord`: submitted files and the amount per contact and year (API4).
 * API4 `BPK.query`: looks up a bPK by name, birth date and postal code, without a contact.
 * API3 `Bpk.lookup`: runs the lookup (used by the scheduled job).
-* Optional: a "BPK Picker" resolver for [xdedupe](https://github.com/systopia/de.systopia.xdedupe).
+* Merge screen: refuses contacts with different bPKs, and merges whose name or birth date differ from those of the
+  contact whose resolved or manual bPK is kept.
+* Optional: a "BPK Picker" resolver for [xdedupe](https://github.com/systopia/de.systopia.xdedupe): keeps the
+  resolved or manual bPK and copies its contact's name and birth date to the merged contact.
 
 ## Development
 

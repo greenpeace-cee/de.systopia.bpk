@@ -158,7 +158,7 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
       ->addSelect('id', 'bpk.bpk_extern')
       ->addWhere('id', 'IN', $contact_ids)
       ->addWhere('is_deleted', '=', FALSE)
-      ->addWhere('bpk.bpk_status', 'IN', [CRM_Bpk_DataLogic::STATUS_MANUAL, CRM_Bpk_DataLogic::STATUS_RESOLVED])
+      ->addWhere('bpk.bpk_status', 'IN', CRM_Bpk_DataLogic::VALID_STATUSES)
       ->execute()
       ->indexBy('id');
   }
