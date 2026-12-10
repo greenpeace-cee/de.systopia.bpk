@@ -24,29 +24,31 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
 
   public function run() {
     $contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
-    $type_map = array(1 => 'E', 2 => 'A', 3 => 'S');
+    $type_map = [1 => 'E', 2 => 'A', 3 => 'S'];
     $config = CRM_Bpk_Config::singleton();
 
     // gather donation data of this contact
-    $annual_donations = array();
+    $annual_donations = [];
     $where_clauses = $config->getDeductibleContributionWhereClauses();
     $where_clauses[] = "(civicrm_contribution.contact_id = %1)";
     $where_clause = implode(' AND ', $where_clauses);
+    // the year as in the submission: revenue recognition date, if set
+    $year = "YEAR(IFNULL(civicrm_contribution.revenue_recognition_date, civicrm_contribution.receive_date))";
     $query = CRM_Core_DAO::executeQuery("
       SELECT
-        YEAR(civicrm_contribution.receive_date) AS year,
+        {$year} AS year,
         SUM(civicrm_contribution.total_amount - civicrm_contribution.non_deductible_amount)  AS amount
       FROM civicrm_contribution
       WHERE {$where_clause}
-      GROUP BY YEAR(civicrm_contribution.receive_date)
-      ORDER BY YEAR(civicrm_contribution.receive_date);", array(1 => array($contact_id, 'Integer')));
+      GROUP BY {$year}
+      ORDER BY {$year};", [1 => [$contact_id, 'Integer']]);
     while ($query->fetch()) {
       $annual_donations[$query->year] = $query->amount;
     }
 
     // gather the submission data of this contact
-    $years = array();
-    $submissions = array();
+    $years = [];
+    $submissions = [];
     $query = CRM_Core_DAO::executeQuery("
       SELECT
         submission.reference AS reference,
@@ -59,24 +61,27 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
       LEFT JOIN `civicrm_bmfsa_submission` submission ON submission.id = record.submission_id
       WHERE record.contact_id = %1
       ORDER BY record.year DESC, submission.date DESC",
-      array(1 => array($contact_id, 'Integer')));
+      [1 => [$contact_id, 'Integer']]);
 
     while ($query->fetch()) {
       // calculate class
       if (isset($years[$query->year])) {
         $class = 'bmfsa-corrected';
         $current = '';
-      } else {
-        $years[$query->year] = 1; // mark year
+      }
+      else {
+        // mark year
+        $years[$query->year] = 1;
         $current = isset($annual_donations[$query->year]) ? $annual_donations[$query->year] : 0.00;
         if ($current == $query->amount) {
           $class = 'bmfsa-current';
-        } else {
+        }
+        else {
           $class = 'bmfsa-changed';
         }
       }
 
-      $submissions[] = array(
+      $submissions[] = [
         'reference' => $query->reference,
         'rec_ref'   => $query->rec_ref,
         'date'      => $query->date,
@@ -85,11 +90,10 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
         'type'      => $type_map[$query->type],
         'class'     => $class,
         'current'   => $current,
-      );
+      ];
     }
 
     $this->assign('submissions', $submissions);
-
 
     // add exclusion information
     // FIRST: exclusion groups
@@ -98,31 +102,29 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     if (empty($excluded_group_ids)) {
       $this->assign('exclusion_group_status', E::ts("No exclusion groups have been configured."));
 
-    } else {
+    }
+    else {
       // load groups
       $group_ids = explode(',', $excluded_group_ids);
-      $group_names = [];
-      $groups = civicrm_api3('Group', 'get', [
-          'return'       => 'title,id',
-          'id'           => ['IN' => $group_ids],
-          'option.limit' => 0]);
-      foreach ($groups['values'] as $group) {
-        $group_names[] = $group['title'];
-      }
+      $group_names = \Civi\Api4\Group::get(FALSE)
+        ->addSelect('title')
+        ->addWhere('id', 'IN', $group_ids)
+        ->execute()
+        ->column('title');
       $group_name_list = '"' . implode('", "', $group_names) . '"';
 
       // check if contact is a member of those groups
-      $membership_count = 0;
-      foreach ($group_ids as $group_id) { // cannot use 'IN' => $group_ids in CiviCRM 4.6x
-        $membership = civicrm_api3('GroupContact', 'get', [
-            'group_id'   => $group_id,
-            'contact_id' => $contact_id]);
-        $membership_count += $membership['count'];
-      }
+      $membership_count = \Civi\Api4\GroupContact::get(FALSE)
+        ->addWhere('group_id', 'IN', $group_ids)
+        ->addWhere('contact_id', '=', $contact_id)
+        ->addWhere('status', '=', 'Added')
+        ->execute()
+        ->count();
 
       if ($membership_count > 0) {
         $this->assign('exclusion_group_status', E::ts("This contact is member of %2 of the excluding groups (%1). <strong>No contributions will be submitted!</strong>", [1 => $group_name_list, 2 => $membership_count]));
-      } else {
+      }
+      else {
         $this->assign('exclusion_group_status', E::ts("This contact is <strong>not</strong> member of any of the excluding groups (%1).", [1 => $group_name_list]));
       }
     }
@@ -131,7 +133,8 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     $years = $this->getExcludedYears($contact_id);
     if (empty($years)) {
       $this->assign('exclusion_activity_status', E::ts("This contact currently has no further individual exclusions via activity."));
-    } else {
+    }
+    else {
       $year_list = implode(', ', $years);
       $this->assign('exclusion_activity_status', E::ts("This contact further has <strong>excluded the following years from submission : %1</strong>", [1 => $year_list]));
     }
@@ -157,7 +160,8 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
     try {
       $activity_type_id = CRM_Bpk_Config::getExclusionActivityTypeID();
       $activity_status_ids = implode(',', CRM_Bpk_Config::getExclusionActivityStatusIDs());
-      $FROM_TO_JOIN = CRM_Bpk_CustomData::createSQLJoin('bpk_submission_exclusion', 'exlusion', 'activity.id');
+      $exclusion_table = CRM_Bpk_Config::getCustomGroupTable('bpk_submission_exclusion');
+      $FROM_TO_JOIN = "LEFT JOIN `{$exclusion_table}` AS exclusion ON exclusion.entity_id = activity.id";
       $query_sql = "
         SELECT bpk_exclusion_from, bpk_exclusion_to
         FROM civicrm_activity_contact ac
@@ -176,11 +180,13 @@ class CRM_Bpk_Page_SubmissionTab extends CRM_Core_Page {
       $excluded_years = array_unique($excluded_years);
       sort($excluded_years);
 
-    } catch (Exception $ex) {
+    }
+    catch (Exception $ex) {
       // something didn't work
-      CRM_Core_Error::debug_log_message("Error in BPK exclusion: " . $ex->getMessage());
+      Civi::log()->error("Error in BPK exclusion: " . $ex->getMessage());
     }
 
     return $excluded_years;
   }
+
 }

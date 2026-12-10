@@ -20,12 +20,12 @@ function inject_bpk_data_dependency() {
 
   // add data-dependent-fields dependencies
   for (var i = 0; i < bpk_data_dependencies.length; i++) {
-    var current_value = cj(bpk_data_dependencies[i]).attr('data-dependent-fields');
-    var fields = eval(current_value);
+    var current_value = CRM.$(bpk_data_dependencies[i]).attr('data-dependent-fields');
+    var fields = current_value ? JSON.parse(current_value) : null;
     if (fields) {
       if (fields.indexOf(bpk_data_group) == -1) {
         fields.push(bpk_data_group);
-        cj(bpk_data_dependencies[i]).attr('data-dependent-fields', JSON.stringify(fields));
+        CRM.$(bpk_data_dependencies[i]).attr('data-dependent-fields', JSON.stringify(fields));
       }
     }
   }
@@ -33,11 +33,11 @@ function inject_bpk_data_dependency() {
 
 
 // inject update button
-cj(document).ready(function() {
-  cj("div.crm-custom-set-block-" + CRM.vars.bpk.bpk_group_id + ", details.bpk summary")
-    .append('<a href="' + CRM.vars.bpk.resolve_url + '"  title="Update" class="action-item crm-hover-button"><span class="crm-i fa-refresh" role="img" aria-hidden="true"></span></a>')
+CRM.$(function($) {
+  $("details.bpk summary")
+    .append('<a href="' + CRM.vars.bpk.resolve_url + '"  title="Update" class="action-item crm-hover-button"><span class="crm-i fa-refresh" role="img" aria-hidden="true"></span></a>');
 
   // also, trigger data dependency function
-  cj(document).bind("ajaxComplete", inject_bpk_data_dependency);
+  $(document).on("ajaxComplete", inject_bpk_data_dependency);
   inject_bpk_data_dependency();
 });

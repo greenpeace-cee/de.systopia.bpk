@@ -15,7 +15,6 @@
 +--------------------------------------------------------*/
 
 use CRM_Bpk_ExtensionUtil as E;
-require_once 'CRM/Core/Form.php';
 
 /**
  * Form controller class
@@ -27,9 +26,9 @@ class CRM_Bpk_Form_Task_Submit extends CRM_Contact_Form_Task {
   /**
    * Compile task form
    */
-  function buildQuickForm() {
+  public function buildQuickForm() {
     CRM_Utils_System::setTitle(E::ts('Generate XML Submission %1 Contacts',
-      array(1 => count($this->_contactIds))));
+      [1 => count($this->_contactIds)]));
 
     $config = CRM_Bpk_Config::singleton();
 
@@ -38,15 +37,14 @@ class CRM_Bpk_Form_Task_Submit extends CRM_Contact_Form_Task {
                       'year',
                       E::ts('Year'),
                       $config->getEligibleYearsForSubmission(),
-                      array());
-
+                      []);
 
     CRM_Core_Form::addDefaultButtons(E::ts("Generate XML"));
   }
 
-
-  function postProcess() {
+  public function postProcess() {
     $values = $this->exportValues();
     CRM_Bpk_Submission::generateYear($values['year'], $this->_contactIds);
   }
+
 }

@@ -15,7 +15,6 @@
 +--------------------------------------------------------*/
 
 use CRM_Bpk_ExtensionUtil as E;
-require_once 'CRM/Core/Form.php';
 
 /**
  * Form controller class
@@ -25,50 +24,44 @@ require_once 'CRM/Core/Form.php';
 class CRM_Bpk_Form_Task_Resolve extends CRM_Contact_Form_Task {
 
   /**
+   * The task changes the selected contacts.
+   *
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
+  /**
    * Compile task form
    */
-  function buildQuickForm() {
+  public function buildQuickForm() {
     CRM_Utils_System::setTitle(E::ts('Look up BPKs for %1 contacts',
-      array(1 => count($this->_contactIds))));
-
-    $config = CRM_Bpk_Config::singleton();
-
-    // YEAR selector
-    $this->addElement('checkbox',
-                      'postal_code',
-                      E::ts('Submit Postal Code'));
-
+      [1 => count($this->_contactIds)]));
 
     CRM_Core_Form::addDefaultButtons(E::ts("Query BPKs"));
   }
 
-
-  function postProcess() {
-    $values = $this->exportValues();
-
-    // generate parameters
+  public function postProcess() {
     $total_count  = count($this->_contactIds);
     $failed_count = 0;
-    $lookup_params = array(
-      'postal_code' => !empty($values['postal_code'])
-    );
 
     // now query each contact individually
     foreach ($this->_contactIds as $contact_id) {
       try {
-        $lookup_params['contact_id'] = $contact_id;
-        CRM_Bpk_Lookup::doSoapLookup($lookup_params);
-      } catch (Exception $e) {
+        CRM_Bpk_Lookup::doSoapLookup(['contact_id' => $contact_id]);
+      }
+      catch (Exception $e) {
         $failed_count += 1;
       }
     }
 
     // add status message
-    CRM_Core_Session::setStatus(E::ts("%1 of %2 contacts queried.", array(
+    CRM_Core_Session::setStatus(E::ts("%1 of %2 contacts queried.", [
       1 => ($total_count - $failed_count),
-      2 => $total_count)),
+      2 => $total_count,
+    ]),
       E::ts('Success'), 'info');
 
     parent::postProcess();
   }
+
 }

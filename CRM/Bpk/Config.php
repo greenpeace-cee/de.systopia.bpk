@@ -14,31 +14,38 @@
 | written permission from the original author(s).        |
 +--------------------------------------------------------*/
 
-use CRM_Bpk_ExtensionUtil as E;
-
 /**
  * Configurations
  */
 class CRM_Bpk_Config {
 
-  private static $singleton = NULL;
-
-  // default limit
+  /**
+   * Contacts per lookup run, unless the run sets a limit.
+   *
+   * @var int
+   */
   private $limit = 200;
+
+  /**
+   * Last number used for a submission reference.
+   *
+   * @var int
+   */
   private $id_counter = 0;
+
+  /**
+   * @var string|null
+   */
   private $reference_salt = NULL;
-
-  protected $jobs = NULL;
-
 
   /**
    * get the config instance
    */
   public static function singleton() {
-    if (self::$singleton === NULL) {
-      self::$singleton = new CRM_Bpk_Config();
+    if (!isset(\Civi::$statics[__CLASS__]['singleton'])) {
+      \Civi::$statics[__CLASS__]['singleton'] = new CRM_Bpk_Config();
     }
-    return self::$singleton;
+    return \Civi::$statics[__CLASS__]['singleton'];
   }
 
   /**
@@ -47,21 +54,21 @@ class CRM_Bpk_Config {
    * @return array
    */
   public function getSettings() {
-    $settings = CRM_Core_BAO_Setting::getItem('de.systopia.bpk', 'bpk_settings');
+    $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
       // TODO: defaults
-      return array(
-        'limit'                 => $this->limit,
-        'key'                   => 'enter key here',
+      return [
         'soap_header_namespace' => "http://egov.gv.at/pvp1.xsd",
-        'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR");
-    } else {
+        'soap_server_url'       => "https://pvawp.bmi.gv.at/at.gv.bmi.sz2-n-p/SZR",
+      ];
+    }
+    else {
       return $settings;
     }
   }
 
   /**
-   * get the default limit for bpk-requests per MINUTE
+   * The number of contacts a lookup run processes, unless the run sets a limit
    * @return int
    */
   public function getDefaultLimit() {
@@ -69,9 +76,9 @@ class CRM_Bpk_Config {
   }
 
   public function getSoapHeaderSettings() {
-    $settings = CRM_Core_BAO_Setting::getItem('de.systopia.bpk', 'bpk_settings');
+    $settings = Civi::settings()->get('bpk_settings');
     if (!$settings) {
-      return array();
+      return [];
     }
     $settings_elements = CRM_Bpk_Form_Settings::getSoapHeaderSettingsParameters();
     foreach ($settings as $key => $value) {
@@ -83,7 +90,17 @@ class CRM_Bpk_Config {
   }
 
   public function getTableName() {
-    return CRM_Bpk_CustomData::getGroupTable("bpk");
+    return self::getCustomGroupTable('bpk');
+  }
+
+  /**
+   * The table of one of the extension's custom groups
+   *
+   * @param string $groupName
+   *   "bpk" or "bpk_submission_exclusion"
+   */
+  public static function getCustomGroupTable(string $groupName): string {
+    return CRM_Core_BAO_CustomGroup::getGroup(['name' => $groupName])['table_name'];
   }
 
   /**
@@ -92,40 +109,7 @@ class CRM_Bpk_Config {
    * @param $settings array
    */
   public function setSettings($settings) {
-    CRM_Core_BAO_Setting::setItem($settings, 'de.systopia.bpk', 'bpk_settings');
-  }
-
-  /**
-   * Install a scheduled job if there isn't one already
-   */
-  public static function installScheduledJob() {
-    $config = self::singleton();
-    $jobs = $config->getScheduledJobs();
-    if (empty($jobs)) {
-      // none found? create a new one
-      civicrm_api3('Job', 'create', array(
-        'api_entity'    => 'Bpk',
-        'api_action'    => 'lookup',
-        'run_frequency' => 'Hourly',
-        'name'          => E::ts('Run bPK Lookup'),
-        'description'   => E::ts('Will try to resolve the bPK for contacts that don\'t have one'),
-        'is_active'     => '0'));
-    }
-  }
-
-  /**
-   * get all scheduled jobs that trigger the dispatcher
-   */
-  public function getScheduledJobs() {
-    if ($this->jobs === NULL) {
-      // find all scheduled jobs calling Sqltask.execute
-      $query = civicrm_api3('Job', 'get', array(
-        'api_entity'   => 'Bpk',
-        'api_action'   => 'lookup',
-        'option.limit' => 0));
-      $this->jobs = $query['values'];
-    }
-    return $this->jobs;
+    Civi::settings()->set('bpk_settings', $settings);
   }
 
   /**
@@ -133,7 +117,7 @@ class CRM_Bpk_Config {
    */
   public function getFastnr() {
     $settings = $this->getSettings();
-    return CRM_Utils_Array::value('fastnr', $settings, '');
+    return $settings['fastnr'] ?? '';
   }
 
   /**
@@ -141,7 +125,7 @@ class CRM_Bpk_Config {
    */
   public function getOrgType() {
     $settings = $this->getSettings();
-    return CRM_Utils_Array::value('fasttype', $settings, '');
+    return $settings['fasttype'] ?? '';
   }
 
   /**
@@ -151,7 +135,8 @@ class CRM_Bpk_Config {
    */
   public function getDeductibleFinancialTypes() {
     // TODO: Setting?
-    return NULL; // all
+    // all
+    return NULL;
   }
 
   /**
@@ -161,7 +146,8 @@ class CRM_Bpk_Config {
    */
   public function getDeductibleContributionsStatuses() {
     // TODO: Setting?
-    return array('1'); // Completed
+    // Completed
+    return ['1'];
   }
 
   /**
@@ -170,7 +156,7 @@ class CRM_Bpk_Config {
    * @return SQL SELECT
    */
   public function getDeductibleContributionWhereClauses($contribution_table_name = 'civicrm_contribution') {
-    $where_clauses = array();
+    $where_clauses = [];
 
     // add NO TEST clause
     $where_clauses[] = "(({$contribution_table_name}.is_test = 0) OR ({$contribution_table_name}.is_test IS NULL))";
@@ -197,14 +183,15 @@ class CRM_Bpk_Config {
    */
   public function generateSubmissionReference() {
     // TODO: implement config option
-    $reference_base   = 'GP-' . date('ymd') . '-';
-    $counter          = $this->id_counter; // start with the last value
+    $reference_base = 'GP-' . date('ymd') . '-';
+    // start with the last value
+    $counter          = $this->id_counter;
     $reference_exists = TRUE;
     while ($reference_exists) {
       $counter += 1;
       $proposed_reference = $reference_base . sprintf("%03d", $counter);
       $reference_exists = CRM_Core_DAO::singleValueQuery("SELECT id FROM `civicrm_bmfsa_submission` WHERE reference = %1",
-                            array(1 => array($proposed_reference, 'String')));
+                            [1 => [$proposed_reference, 'String']]);
     }
 
     $this->id_counter = $counter;
@@ -219,7 +206,8 @@ class CRM_Bpk_Config {
     if (empty($data->reference)) {
       $salt = $this->getRecordReferenceSalt();
       return "{$year}-" . substr(sha1($salt . $data->bpk), 0, 18);
-    } else {
+    }
+    else {
       return $data->reference;
     }
   }
@@ -255,7 +243,8 @@ class CRM_Bpk_Config {
     $settings = $this->getSettings();
     if (!empty($settings['exclude_groups']) && is_array($settings['exclude_groups'])) {
       return implode(',', $settings['exclude_groups']);
-    } else {
+    }
+    else {
       return '0';
     }
   }
@@ -264,7 +253,8 @@ class CRM_Bpk_Config {
    * get the limit of records per XML file
    */
   public function getRecordsPerFile() {
-    return 10000; // as per XSD (https://www.bmf.gv.at/egovernment/fon/fuer-softwarehersteller/UebermittlungSonderausgaben_2.xsd)
+    // as per XSD (https://www.bmf.gv.at/egovernment/fon/fuer-softwarehersteller/UebermittlungSonderausgaben_2.xsd)
+    return 10000;
   }
 
   /**
@@ -273,7 +263,7 @@ class CRM_Bpk_Config {
    * @return array with the year in key and value
    */
   public function getEligibleYearsForSubmission() {
-    $year_list = array();
+    $year_list = [];
     $years = range(date('Y'), 2017);
     foreach ($years as $year) {
       $year_list[$year] = $year;
@@ -285,33 +275,19 @@ class CRM_Bpk_Config {
    * Get the exclusion activity type or '0' if not found
    */
   public static function getExclusionActivityTypeID() {
-    try {
-      return civicrm_api3('OptionValue', 'getvalue', [
-          'return'          => 'value',
-          'option_group_id' => 'activity_type',
-          'name'            => 'bpk_submission_exclusion']);
-    } catch (Exception $ex) {
-      CRM_Core_Error::debug_log_message("BPK: Couldn't find submission exclusion activity type. Error was: " . $ex->getMessage());
-      return '0';
-    }
+    return CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'bpk_submission_exclusion') ?: '0';
   }
 
   /**
    * Get accepted activity status IDs
    *
    * @return array activity status IDs
-   * @throws \CiviCRM_API3_Exception
    */
   public static function getExclusionActivityStatusIDs() {
-    $statuses = [];
-    $result = civicrm_api3('OptionValue', 'get', [
-      'return'          => 'value',
-      'option_group_id' => 'activity_status',
-      'name'            => ['IN' => ['Scheduled', 'Completed']]
-    ]);
-    foreach ($result['values'] as $status) {
-      $statuses[] = $status['value'];
-    }
-    return $statuses;
+    return [
+      CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Scheduled'),
+      CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Completed'),
+    ];
   }
+
 }

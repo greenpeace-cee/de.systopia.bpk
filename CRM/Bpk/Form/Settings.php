@@ -48,23 +48,14 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       E::ts('Organisation Type'),
       $this->getFATypes(),
       FALSE,
-      array("class" => "huge")
-    );
-
-    // add form elements
-    // TODO: Make the form fields longer/larger
-    $this->add(
-      'text',
-      'limit',
-      E::ts('Request Limit'),
-      TRUE
+      ["class" => "huge"]
     );
 
     $this->add(
         'text',
         'soap_server_url',
       E::ts('SOAP-Server-URL'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -74,7 +65,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
         'text',
         'soap_header_namespace',
       E::ts('SOAP-Header-Namespace'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -82,7 +73,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_participantId',
       E::ts('SOAP Header participantId'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -90,7 +81,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_userId',
       E::ts('SOAP Header UserId'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -98,7 +89,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_cn',
       E::ts('SOAP Header cn'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -106,7 +97,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_gvOuId',
       E::ts('SOAP Header gvOuId'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -114,7 +105,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_gvGid',
       E::ts('SOAP Header gvGid'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
@@ -122,18 +113,17 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'text',
       'soap_header_ou',
       E::ts('SOAP Header ou'),
-      array("class" => "huge"),
+      ["class" => "huge"],
       FALSE
     );
 
-
-    $this->addButtons(array(
-      array(
+    $this->addButtons([
+      [
         'type' => 'submit',
         'name' => E::ts('Save'),
         'isDefault' => TRUE,
-      ),
-    ));
+      ],
+    ]);
 
     parent::buildQuickForm();
   }
@@ -152,10 +142,9 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
    * @return array
    */
   protected function getSettingsInForm() {
-      return array(
+      return [
         'fasttype',
         'fastnr',
-        'limit',
         'soap_server_url',
         'soap_header_namespace',
         'soap_header_participantId',
@@ -164,15 +153,15 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
         'soap_header_gvOuId',
         'soap_header_gvGid',
         'soap_header_ou',
-        'exclude_groups'
-      );
+        'exclude_groups',
+      ];
   }
 
   /**
    * @todo: Document and move, e.g. to config
    */
   public static function getSoapHeaderSettingsParameters() {
-    return array(
+    return [
       'soap_server_url',
       'soap_header_namespace',
       'soap_header_participantId',
@@ -181,7 +170,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       'soap_header_gvOuId',
       'soap_header_gvGid',
       'soap_header_ou',
-    );
+    ];
   }
 
   /**
@@ -206,7 +195,7 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
    * Get valid organisation types
    */
   protected function getFATypes() {
-    return array(
+    return [
       "KK" => "[KK] Einrichtung Kunst und Kultur (gem. § 4a Abs 2 Z 5 EStG)",
       "SO" => "[SO] Karitative Einrichtungen (gem § 4a Abs 2 Z3 lit a bis c EStG)",
       "FW" => "[FW] Wissenschaftseinrichtungen (gem. 4a Abs 2Z 1 EStG)",
@@ -220,16 +209,17 @@ class CRM_Bpk_Form_Settings extends CRM_Core_Form {
       "PA" => "[PA] Pensionsversicherungsanstalten und Versorgungseinrichtungen (§ 18 Abs 1 Z 1a EStG)",
       "SE" => "[SE] Behindertensportdachverbände, Internationale Anti-Korruptions-Akademie, Diplomatische Akademie (§ 4a Abs 4 EStG)",
       "ZG" => "[ZG] gemeinnützige Stiftungen (§ 4b EStG, hinsichtlich Zuwendungen zur Vermögensausstattung) SV Spendensammeleinrichtungen karitativ (gem § 4a Abs 2 Z 3 lit a bis c EStG)",
-      "ZI" => "[ZI] Zuwendungen an die Innovationsstiftung für Bildung (§ 4c EStG 1988)"
-    );
+      "ZI" => "[ZI] Zuwendungen an die Innovationsstiftung für Bildung (§ 4c EStG 1988)",
+    ];
   }
 
   protected function getGroups() {
     $group_list = [];
-    $groups = civicrm_api3('Group', 'get', ['option.limit' => 0, 'return' => 'id,name']);
-    foreach ($groups['values'] as $group) {
+    $groups = \Civi\Api4\Group::get(FALSE)->addSelect('id', 'name')->execute();
+    foreach ($groups as $group) {
       $group_list[$group['id']] = "{$group['name']} [{$group['id']}]";
     }
     return $group_list;
   }
+
 }

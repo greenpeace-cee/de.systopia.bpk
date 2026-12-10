@@ -15,23 +15,19 @@
 
 use CRM_Bpk_ExtensionUtil as E;
 
-use Civi\API\Events;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use \Civi\Core\Event\GenericHookEvent;
-
 if (!class_exists('CRM_Xdedupe_Resolver')) {
   return;
 }
 
 /**
- * Implements a resolver to resolve conflicts in the MoreGreetings fields
+ * xdedupe resolver: keeps the valid bPK of the merged contacts (the "BPK Picker")
  */
 class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
 
     /**
-   * get the name of the finder
-   * @return string name
-   */
+     * get the name of the finder
+     * @return string name
+     */
   public function getName() {
     return E::ts("BPK Picker");
   }
@@ -77,7 +73,7 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     // ONLY _one_ of the contacts has a valid BPK record => we can act
     if (count($valid_bpk_records) > 0) {
       // if main contact has a valid BPK, prefer that contact
-      $contact_id_with_valid_bpk = isset($valid_bpk_records[$main_contact_id]) ? $main_contact_id : reset(array_keys($valid_bpk_records));
+      $contact_id_with_valid_bpk = isset($valid_bpk_records[$main_contact_id]) ? $main_contact_id : array_key_first($valid_bpk_records);
 
       // delete all other records and
       // set first name, last name and birth date to the one with the BPK
@@ -107,14 +103,15 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     return count($valid_bpk_records) > 0;
   }
 
-
   /**
    * Copy first name, last_name and birth date from the first contact to the second
    * @param $from_contact_id integer contact ID
    * @param $to_contact_id   integer contact ID
    */
   protected function copyVerifiedContactData($from_contact_id, $to_contact_id) {
-    if ($from_contact_id == $to_contact_id) return;
+    if ($from_contact_id == $to_contact_id) {
+      return;
+    }
 
     $contact_update = [];
     $from_contact = $this->getContext()->getContact($from_contact_id);
@@ -130,21 +127,23 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
     if (!empty($contact_update)) {
       // there are differences
       $this->addMergeDetail(E::ts("Attributes %1 copied from BPK record holder contact [%2]", [
-          1 => implode(',', array_keys($contact_update)),
-          2 => $from_contact_id]));
+        1 => implode(',', array_keys($contact_update)),
+        2 => $from_contact_id,
+      ]));
 
       // run the update
-      $contact_update['id'] = $to_contact_id;
       if (isset($contact_update['birth_date'])) {
         $contact_update['birth_date'] = date('Y-m-d', strtotime($contact_update['birth_date']));
       }
-      civicrm_api3('Contact', 'create', $contact_update);
+      \Civi\Api4\Contact::update(FALSE)
+        ->addWhere('id', '=', $to_contact_id)
+        ->setValues($contact_update)
+        ->execute();
 
       // purge cache
       $this->getContext()->unloadContact($to_contact_id);
     }
   }
-
 
   /**
    * Return the contact_ids of all contacts within the set
@@ -152,26 +151,16 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
    *
    * @param $contact_ids array contact IDs
    * @return array contact IDs
-   * @throws Exception|CiviCRM_API3_Exception if bpk_status field not found or loading failed
+   * @throws \CRM_Core_Exception
    */
   protected function getValidBPKRecords($contact_ids) {
-    $status_field = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_status');
-    $bpk_field    = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_extern');
-    if (!$status_field || !$bpk_field) {
-      throw new Exception("bpk_status field not found!");
-    }
-
-    // find contacts with the right status
-    $query = civicrm_api3('Contact', 'get', [
-        'id'           => ['IN' => $contact_ids],
-        $status_field  => ['IN' => [CRM_Bpk_DataLogic::STATUS_MANUAL, CRM_Bpk_DataLogic::STATUS_RESOLVED]],
-        'option.limit' => 0,
-        'sequential'   => 0,
-        'return'       => "id,{$bpk_field}",
-    ]);
-
-    // return only the contact IDs with valid BPKs
-    return $query['values'];
+    return (array) \Civi\Api4\Contact::get(FALSE)
+      ->addSelect('id', 'bpk.bpk_extern')
+      ->addWhere('id', 'IN', $contact_ids)
+      ->addWhere('is_deleted', '=', FALSE)
+      ->addWhere('bpk.bpk_status', 'IN', CRM_Bpk_DataLogic::VALID_STATUSES)
+      ->execute()
+      ->indexBy('id');
   }
 
   /**
@@ -181,13 +170,13 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
    * @return boolean TRUE if there are different BPKs in the data set
    */
   protected function hasDifferentBPKRecords($all_records) {
-    $bpk_field = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'bpk_extern');
     $known_value = NULL;
     foreach ($all_records as $record) {
-      $value = CRM_Utils_Array::value($bpk_field, $record);
+      $value = $record['bpk.bpk_extern'] ?? NULL;
       if ($known_value === NULL) {
         $known_value = $value;
-      } else {
+      }
+      else {
         if ($known_value != $value) {
           return TRUE;
         }
@@ -222,7 +211,8 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
       $table_name = $config->getTableName();
       CRM_Core_DAO::executeQuery("UPDATE {$table_name} SET entity_id = {$contact_id_new} WHERE entity_id = {$contact_id_old}");
       $this->addMergeDetail(E::ts("Moved BPK record from contact [%1]", [
-          1 => $contact_id_old]));
+        1 => $contact_id_old,
+      ]));
     }
   }
 
@@ -231,21 +221,16 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
    *
    * @param $contact_id integer contact ID
    * @return string vPBK
-   * @throws Exception|CiviCRM_API3_Exception if vBPK field not found or loading failed
+   * @throws \CRM_Core_Exception
    */
   protected function getVBPK($contact_id) {
-    $vBPK_field = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'vbpk');
-    if (!$vBPK_field) {
-      throw new Exception("vBPK field not found!");
-    }
     if ($contact_id) {
-      try {
-        return (string) civicrm_api3('Contact', 'getvalue', [
-            'id'     => $contact_id,
-            'return' => $vBPK_field]);
-      } catch (Exception $ex) {
-        // probably just not found
-      }
+      $contact = \Civi\Api4\Contact::get(FALSE)
+        ->addSelect('bpk.vbpk')
+        ->addWhere('id', '=', $contact_id)
+        ->execute()
+        ->first();
+      return (string) ($contact['bpk.vbpk'] ?? '');
     }
     return NULL;
   }
@@ -255,24 +240,23 @@ class CRM_Xdedupe_Resolver_BPKResolver extends CRM_Xdedupe_Resolver {
    *
    * @param $contact_id integer contact ID
    * @param $value      string  new vPBK
-   * @throws Exception|CiviCRM_API3_Exception if vBPK field not found or setting failed
+   * @throws \CRM_Core_Exception
    */
   protected function setVBPK($contact_id, $value) {
-    $vBPK_field = CRM_Bpk_CustomData::getCustomFieldKey('bpk', 'vbpk');
-    if (!$vBPK_field) {
-      throw new Exception("vBPK field not found!");
-    }
     if ($contact_id) {
-      $old_value = self::getVBPK($contact_id);
+      $old_value = $this->getVBPK($contact_id);
       if ($old_value != $value) {
-        civicrm_api3('Contact', 'create', [
-            'id'        => $contact_id,
-            $vBPK_field => $value]);
+        \Civi\Api4\Contact::update(FALSE)
+          ->addWhere('id', '=', $contact_id)
+          ->addValue('bpk.vbpk', $value)
+          ->execute();
         if ($old_value) {
           $this->addMergeDetail(E::ts("vPBK '%1' from transferred BPK dropped in favour of main contact's own one.", [
-              1 => $old_value]));
+            1 => $old_value,
+          ]));
         }
       }
     }
   }
+
 }

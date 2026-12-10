@@ -14,12 +14,14 @@
 | written permission from the original author(s).        |
 +--------------------------------------------------------*/
 
-
+/**
+ * Looks up bPKs at the SZR and stores them with the contacts.
+ */
 abstract class CRM_Bpk_Lookup {
 
   protected $success     = 0;
   protected $failed      = 0;
-  protected $contact_ids = array();
+  protected $contact_ids = [];
   protected $params      = NULL;
   protected $config      = NULL;
 
@@ -50,11 +52,11 @@ abstract class CRM_Bpk_Lookup {
    * Generate a simple public result structure
    */
   protected function getResult() {
-    return array(
+    return [
       'success'     => $this->success,
       'failed'      => $this->failed,
-      'contact_ids' => empty($this->contact_ids) ? 'none' : implode(',', $this->contact_ids)
-    );
+      'contact_ids' => empty($this->contact_ids) ? 'none' : implode(',', $this->contact_ids),
+    ];
   }
 
   /**
@@ -71,15 +73,15 @@ abstract class CRM_Bpk_Lookup {
     // BPKs with status=Unknown
     $status_unknown_clause = "bpk_group.status IS NULL OR bpk_group.status = 1 OR bpk_group.status = ''";
     // BPKs with either:
-    // - status<>Resolved but bpk_extern or vbpk is set
+    // - status other than Resolved or Manual but bpk_extern or vbpk is set
     // - status=Resolved but either bpk_extern or vbpk is not set
     $invalid_state_clause = "
-      (bpk_group.status <> 3 AND (bpk_extern <> '' OR bpk_group.vbpk <> ''))
+      (bpk_group.status NOT IN (2, 3) AND (bpk_extern <> '' OR bpk_group.vbpk <> ''))
       OR
       (bpk_group.status = 3 AND (bpk_extern = '' OR bpk_extern IS NULL OR bpk_group.vbpk = '' OR bpk_group.vbpk IS NULL))";
     // BPKs with status=Error and retryable error code
     $status_error_clause = "bpk_group.status = 5 AND (bpk_group.error_code = 'XXXX' OR bpk_group.error_code LIKE 'F5%')";
-    $retry_interval_days = Civi::settings()->get('bpk_lookup_retry_interval') ?? 90;
+    $retry_interval_days = (int) Civi::settings()->get('bpk_lookup_retry_interval');
     // BPK is not Resolved/Manual and lookup_date is older than bpk_lookup_retry_interval
     $retry_clause = "bpk_group.status <> 3 AND bpk_group.status <> 2 AND (bpk_group.lookup_date IS NULL OR bpk_group.lookup_date <= NOW() - INTERVAL {$retry_interval_days} DAY)";
 
@@ -107,7 +109,8 @@ abstract class CRM_Bpk_Lookup {
         OR ({$retry_clause})
       )";
 
-    } else {
+    }
+    else {
       // this is a single contact call:
       $contact_id = (int) $this->params['contact_id'];
       $where_clauses[] = "contact.id = {$contact_id}";
@@ -160,7 +163,8 @@ abstract class CRM_Bpk_Lookup {
       if (empty($result['bpk_error_code'])) {
         $this->success += 1;
 
-      } else {
+      }
+      else {
         $this->failed += 1;
       }
 
@@ -174,7 +178,8 @@ abstract class CRM_Bpk_Lookup {
    *
    * @param $contact DAO object with first_name, last_name, birth_date
    *
-   * @return array with the following parameters:
+   * @return array
+   *   with the following parameters:
    *               contact_id       Contact ID
    *               bpk_extern       bPK            (empty string if not resolved)
    *               vbpk             vbPK           (empty string if not resolved)
@@ -182,51 +187,37 @@ abstract class CRM_Bpk_Lookup {
    *               bpk_error_code   error code     (empty string if no error)
    *               bpk_error_note   error message  (empty string if no error)
    */
-  protected abstract function getBpkResult($contact);
-
-  /*
-   * get a set of contact; limit is 200/min
-   *
-   * Request shall only be executed on contact at a time though
-   */
-  protected function getBpkMultiResult($contacts) {
-    // todo: implement as loop, but override in subclass
-    foreach ($contacts as $contact) {
-      $result = $this->getBpkResult($contact);
-
-    }
-  }
+  abstract protected function getBpkResult($contact);
 
   /**
    * Store result in contact
    */
   protected function storeResult($result) {
-    $update = array(
-      'id'                 => $result['contact_id'],
-      'bpk.bpk_extern'     => $result['bpk_extern'],
-      'bpk.vbpk'           => $result['vbpk'],
-      'bpk.bpk_status'     => $result['bpk_status'],
-      'bpk.bpk_error_code' => $result['bpk_error_code'],
-      'bpk.bpk_error_note' => $result['bpk_error_note'],
-      'bpk.bpk_lookup_date' => date('YmdHis')
-    );
-    CRM_Bpk_CustomData::resolveCustomFields($update);
-    civicrm_api3('Contact', 'create', $update);
+    $code = $result['bpk_error_code'];
+    if ($code !== '' && !array_key_exists($code, CRM_Core_OptionGroup::values('bpk_error_code', FALSE, FALSE, FALSE, NULL, 'label', FALSE))) {
+      throw new CRM_Core_Exception("'{$code}' is not a valid option for field bpk_error_code");
+    }
+    CRM_Bpk_DataLogic::saveAsGiven((int) $result['contact_id'], [
+      'bpk.bpk_extern'      => $result['bpk_extern'],
+      'bpk.vbpk'            => $result['vbpk'],
+      'bpk.bpk_status'      => $result['bpk_status'],
+      'bpk.bpk_error_code'  => $result['bpk_error_code'],
+      'bpk.bpk_error_note'  => $result['bpk_error_note'],
+      'bpk.bpk_lookup_date' => date('Y-m-d H:i:s'),
+    ]);
   }
 
   /**
    * reset contact's BPK information
    */
   public static function resetBPK($contact_id) {
-    $update = array(
-      'id'                 => $contact_id,
+    CRM_Bpk_DataLogic::saveAsGiven((int) $contact_id, [
       'bpk.bpk_extern'     => '',
       'bpk.vbpk'           => '',
-      'bpk.bpk_status'     => 1, // unknown
+      'bpk.bpk_status'     => CRM_Bpk_DataLogic::STATUS_UNKNOWN,
       'bpk.bpk_error_code' => '',
       'bpk.bpk_error_note' => 'reset: ' . date('Y-m-d'),
-    );
-    CRM_Bpk_CustomData::resolveCustomFields($update);
-    civicrm_api3('Contact', 'create', $update);
+    ]);
   }
+
 }

@@ -21,9 +21,6 @@ use CRM_Bpk_ExtensionUtil as E;
  */
 class CRM_Bpk_Submission {
 
-  private static $_cleanupSQLs  = array();
-  private static $_cleanupFiles = array();
-
   protected $submission_id;
   protected $amount;
   protected $reference;
@@ -55,15 +52,15 @@ class CRM_Bpk_Submission {
     // create submission entry
     CRM_Core_DAO::executeQuery("
         INSERT INTO `civicrm_bmfsa_submission` (`year`,`date`,`reference`,`amount`,`created_by`)
-        VALUES (%1, NOW(), %2, 0.00, %3);", array(
-          1 => array($this->year,      'Integer'),
-          2 => array($this->reference, 'String'),
-          3 => array($created_by,      'Integer')
-        ));
+        VALUES (%1, NOW(), %2, 0.00, %3);", [
+          1 => [$this->year, 'Integer'],
+          2 => [$this->reference, 'String'],
+          3 => [$created_by, 'Integer'],
+        ]);
 
     // finally, store some parameters
     $this->submission_id = CRM_Core_DAO::singleValueQuery("SELECT LAST_INSERT_ID();");
-    $this->type_map = array('E' => 1, 'A' => 2, 'S' => 3);
+    $this->type_map = ['E' => 1, 'A' => 2, 'S' => 3];
   }
 
   /**
@@ -103,14 +100,14 @@ class CRM_Bpk_Submission {
     // create submission record
     CRM_Core_DAO::executeQuery("
         INSERT INTO `civicrm_bmfsa_record` (`submission_id`,`type`,`contact_id`,`year`,`amount`,`reference`)
-        VALUES (%1, %2, %3, %4, %5, %6);", array(
-          1 => array($this->submission_id,    'Integer'),
-          2 => array($this->type_map[$stype], 'Integer'),
-          3 => array($contact_id,             'Integer'),
-          4 => array($this->year,             'Integer'),
-          5 => array($amount,                 'String'),
-          6 => array($record_reference,       'String'),
-        ));
+        VALUES (%1, %2, %3, %4, %5, %6);", [
+          1 => [$this->submission_id, 'Integer'],
+          2 => [$this->type_map[$stype], 'Integer'],
+          3 => [$contact_id, 'Integer'],
+          4 => [$this->year, 'Integer'],
+          5 => [$amount, 'String'],
+          6 => [$record_reference, 'String'],
+        ]);
 
     // also: keep track of the total
     $this->amount += $amount;
@@ -130,10 +127,10 @@ class CRM_Bpk_Submission {
     CRM_Core_DAO::executeQuery("
         UPDATE `civicrm_bmfsa_submission`
         SET amount = %1, date = NOW()
-        WHERE id = %2 ", array(
-          1 => array($this->amount,        'String'),
-          2 => array($this->submission_id, 'Integer'),
-        ));
+        WHERE id = %2 ", [
+          1 => [$this->amount, 'String'],
+          2 => [$this->submission_id, 'Integer'],
+        ]);
 
     // close transaction
     // \Civi\Core\Transaction\Manager::singleton()->dec();
@@ -144,7 +141,8 @@ class CRM_Bpk_Submission {
    */
   public function wrapup($writer, $zip_stream) {
     // close the document
-    $writer->endElement(); // end SonderausgabenUebermittlung
+    // end SonderausgabenUebermittlung
+    $writer->endElement();
     $writer->endDocument();
     $writer->flush();
 
@@ -155,26 +153,25 @@ class CRM_Bpk_Submission {
     $zip_stream->addFile($this->getTmpFile(), $this->getFileName());
 
     // remove file
-    self::$_cleanupFiles[] = $this->getTmpFile();
+    \Civi::$statics[__CLASS__]['cleanupFiles'][] = $this->getTmpFile();
   }
-
 
   /**
    * do some cleanup
    */
   protected static function cleanup() {
     // clean DB
-    foreach (self::$_cleanupSQLs as $cleanupQuery) {
+    foreach (\Civi::$statics[__CLASS__]['cleanupSQLs'] ?? [] as $cleanupQuery) {
       CRM_Core_DAO::executeQuery($cleanupQuery);
     }
-    self::$_cleanupSQLs = array();
+    \Civi::$statics[__CLASS__]['cleanupSQLs'] = [];
 
     // clean tmp files
-    foreach (self::$_cleanupFiles as $file) {
+    foreach (\Civi::$statics[__CLASS__]['cleanupFiles'] ?? [] as $file) {
       unlink($file);
     }
+    \Civi::$statics[__CLASS__]['cleanupFiles'] = [];
   }
-
 
   /**
    * will write the results of the XML file into the output stream
@@ -207,19 +204,12 @@ class CRM_Bpk_Submission {
     // WRITE HTML download header
     header('Content-Type: application/zip');
     header('Expires: ' . gmdate('D, d M Y H:i:s') . ' GMT');
-    $isIE = strstr($_SERVER['HTTP_USER_AGENT'], 'MSIE');
-    if ($isIE) {
-      header("Content-Disposition: inline; filename={$zip_file_name}");
-      header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-      header('Pragma: public');
-    } else {
-      header("Content-Disposition: attachment; filename={$zip_file_name}");
-      header('Pragma: no-cache');
-    }
+    header("Content-Disposition: attachment; filename={$zip_file_name}");
+    header('Pragma: no-cache');
 
     // open ZIP output stream
     $zip_stream = new ZipArchive();
-    if ($zip_stream->open($zip_tmp_file, ZipArchive::CREATE)!==TRUE) {
+    if ($zip_stream->open($zip_tmp_file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== TRUE) {
       throw new Exception("Cannot open zip output stream", 1);
     }
 
@@ -246,27 +236,35 @@ class CRM_Bpk_Submission {
         $writer->startElement("Info_Daten");
         $writer->startElement("Fastnr_Fon_Tn");
         $writer->text($config->getFastnr());
-        $writer->endElement(); // end Fastnr_Fon_Tn
+        // end Fastnr_Fon_Tn
+        $writer->endElement();
         $writer->startElement("Fastnr_Org");
         $writer->text($config->getFastnr());
-        $writer->endElement(); // end Fastnr_Org
-        $writer->endElement(); // end Info_Daten
+        // end Fastnr_Org
+        $writer->endElement();
+        // end Info_Daten
+        $writer->endElement();
 
         // WRITE MessageSpec BLOCK
         $writer->startElement("MessageSpec");
         $writer->startElement("MessageRefId");
         $writer->text($submission->reference);
-        $writer->endElement(); // end MessageRefId
+        // end MessageRefId
+        $writer->endElement();
         $writer->startElement("Timestamp");
         $writer->text(date('Y-m-d\TH:i:s'));
-        $writer->endElement(); // end Timestamp
+        // end Timestamp
+        $writer->endElement();
         $writer->startElement("Uebermittlungsart");
         $writer->text($config->getOrgType());
-        $writer->endElement(); // end Uebermittlungsart
+        // end Uebermittlungsart
+        $writer->endElement();
         $writer->startElement("Zeitraum");
         $writer->text($year);
-        $writer->endElement(); // end Zeitraum
-        $writer->endElement(); // end MessageSpec
+        // end Zeitraum
+        $writer->endElement();
+        // end MessageSpec
+        $writer->endElement();
       }
 
       // create a record
@@ -278,18 +276,22 @@ class CRM_Bpk_Submission {
       $writer->writeAttribute("Uebermittlungs_Typ", $data->stype);
       $writer->startElement("RefNr");
       $writer->text($record_reference);
-      $writer->endElement(); // end RefNr
+      // end RefNr
+      $writer->endElement();
       if ($data->stype == 'E' || $data->stype == 'A') {
         $writer->startElement("Betrag");
         $writer->text(number_format($data->amount, 2, '.', ''));
-        $writer->endElement(); // end Betrag
+        // end Betrag
+        $writer->endElement();
       }
       if ($data->stype == 'E') {
         $writer->startElement("vbPK");
         $writer->text($data->vbpk);
-        $writer->endElement(); // end vbPK
+        // end vbPK
+        $writer->endElement();
       }
-      $writer->endElement(); // end Sonderausgaben
+      // end Sonderausgaben
+      $writer->endElement();
 
       // fetch the next record
       $record_count += 1;
@@ -300,7 +302,6 @@ class CRM_Bpk_Submission {
     $submission->wrapup($writer, $zip_stream);
 
     // clean up
-    $data->free();
     $zip_stream->close();
 
     // dump the data
@@ -317,12 +318,12 @@ class CRM_Bpk_Submission {
    */
   public static function getSubmissionCount($contact_id, $years_only = FALSE) {
     if ($years_only) {
-      return CRM_Core_DAO::singleValueQuery("SELECT COUNT(DISTINCT(`year`)) FROM `civicrm_bmfsa_record` WHERE `contact_id` = %1;", array(1 => array($contact_id, 'Integer')));
-    } else {
-      return CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM `civicrm_bmfsa_record` WHERE `contact_id` = %1;", array(1 => array($contact_id, 'Integer')));
+      return CRM_Core_DAO::singleValueQuery("SELECT COUNT(DISTINCT(`year`)) FROM `civicrm_bmfsa_record` WHERE `contact_id` = %1;", [1 => [$contact_id, 'Integer']]);
+    }
+    else {
+      return CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM `civicrm_bmfsa_record` WHERE `contact_id` = %1;", [1 => [$contact_id, 'Integer']]);
     }
   }
-
 
   /**
    * Generate (and stream to the output) the XML for
@@ -347,7 +348,7 @@ class CRM_Bpk_Submission {
         }
         $duplicate_list .= "</li>";
       }
-      CRM_Core_Session::setStatus(E::ts("There are still %1 duplicates (identical BPK) in the system. Please resolve these first: " . $duplicate_list, array(1 => count($bpk_duplicates))), E::ts('Duplicate BPKs!'), 'error');
+      CRM_Core_Session::setStatus(E::ts('There are still %1 duplicates (identical BPK) in the system. Please resolve these first:', [1 => count($bpk_duplicates)]) . ' ' . $duplicate_list, E::ts('Duplicate BPKs!'), 'error');
       return;
     }
 
@@ -355,7 +356,7 @@ class CRM_Bpk_Submission {
     //  excluded contacts
     $excluded_contacts  = "tmp_bmf_exclusion_{$year}";
     $excluded_group_ids = $config->getGroupsExcludedFromSubmission();
-    $excl               = CRM_Bpk_CustomData::getGroupTable('bpk_submission_exclusion');
+    $excl               = CRM_Bpk_Config::getCustomGroupTable('bpk_submission_exclusion');
     $exclusion_activity_type_id = CRM_Bpk_Config::getExclusionActivityTypeID();
     $activity_status_ids = implode(',', CRM_Bpk_Config::getExclusionActivityStatusIDs());
     CRM_Core_DAO::executeQuery("DROP TABLE IF EXISTS `{$excluded_contacts}`;");
@@ -380,19 +381,23 @@ class CRM_Bpk_Submission {
     CRM_Core_DAO::executeQuery($exclusion_table_query);
     CRM_Core_DAO::executeQuery("ALTER TABLE `{$excluded_contacts}` ADD INDEX `contact_id` (`contact_id`);");
 
-
     // TMP TABLE:
     //  eligible submissions
     $eligible_donations = "tmp_bmf_donations_{$year}";
-    $bpk_join  = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk', 'civicrm_contribution.contact_id');
+    $bpk_table = CRM_Bpk_Config::getCustomGroupTable('bpk');
+    $bpk_join  = "LEFT JOIN `{$bpk_table}` AS bpk ON bpk.entity_id = civicrm_contribution.contact_id";
 
     // compile where clause
     $where_clauses = $config->getDeductibleContributionWhereClauses();
     $recognition_date = "IF(civicrm_contribution.revenue_recognition_date IS NOT NULL, civicrm_contribution.revenue_recognition_date, civicrm_contribution.receive_date)";
-    $where_clauses[] = "(YEAR($recognition_date) = {$year})";                 // select year
-    $where_clauses[] = "(LENGTH(bpk.vbpk) = 172)";                            // only contacts with valid vbpk (172 characters)
-    $where_clauses[] = "(bpk.status IN (3,2))";                               // status 'Resolved' or 'manual'
-    $where_clauses[] = "(excluded.contact_id IS NULL)";                       // there is active exclusion for this contact
+    // select year
+    $where_clauses[] = "(YEAR($recognition_date) = {$year})";
+    // only contacts with valid vbpk (172 characters)
+    $where_clauses[] = "(LENGTH(bpk.vbpk) = 172)";
+    // status 'Resolved' or 'manual'
+    $where_clauses[] = "(bpk.status IN (3,2))";
+    // there is active exclusion for this contact
+    $where_clauses[] = "(excluded.contact_id IS NULL)";
     if (!empty($contact_ids)) {
       $contact_id_list = implode(',', $contact_ids);
       $where_clauses[] = "(civicrm_contact.id IN ({$contact_id_list}))";
@@ -417,7 +422,7 @@ class CRM_Bpk_Submission {
     // TMP TABLE:
     //   last submission per contact
     $last_submission_link = "tmp_bmf_lastsubmission_{$year}";
-    $where_clauses = array("(year = {$year})");
+    $where_clauses = ["(year = {$year})"];
     if (!empty($contact_ids)) {
       $contact_id_list = implode(',', $contact_ids);
       $where_clauses[] = "(contact_id IN ({$contact_id_list}))";
@@ -442,8 +447,8 @@ class CRM_Bpk_Submission {
     // FINAL QUERY:
     //   all eligible donations that haven't been submitted in this way
     //   + all submissions without any eligible donation
-    $bpk_join1 = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk',  'donation.contact_id');
-    $bpk_join2 = CRM_Bpk_CustomData::createSQLJoin('bpk', 'bpk2', 'submission2.contact_id');
+    $bpk_join1 = "LEFT JOIN `{$bpk_table}` AS bpk ON bpk.entity_id = donation.contact_id";
+    $bpk_join2 = "LEFT JOIN `{$bpk_table}` AS bpk2 ON bpk2.entity_id = submission2.contact_id";
     $sql_query = "
     SELECT
       donation.contact_id                         AS contact_id,
@@ -484,13 +489,12 @@ class CRM_Bpk_Submission {
     ;";
 
     // add cleanup
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$last_submission_link}`;";
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$eligible_donations}`;";
-    self::$_cleanupSQLs[] = "DROP TABLE IF EXISTS `{$excluded_contacts}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$last_submission_link}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$eligible_donations}`;";
+    \Civi::$statics[__CLASS__]['cleanupSQLs'][] = "DROP TABLE IF EXISTS `{$excluded_contacts}`;";
 
     return self::run($sql_query, $year);
   }
-
 
   /**
    * Get all BPK duplicates with relevant contributions
@@ -521,10 +525,11 @@ class CRM_Bpk_Submission {
       $dupe = ['bpk_extern' => $query->bpk_extern, 'contacts' => implode(', ', $contact_ids)];
       // include merge link if it's a pair
       if (count($contact_ids) == 2) {
-        $dupe['url'] = CRM_Utils_System::url('/civicrm/contact/merge?reset=1&cid=13&oid=592557', ['cid' => min($contact_ids), 'oid' => max($contact_ids)], TRUE);
+        $dupe['url'] = CRM_Utils_System::url('civicrm/contact/merge', ['reset' => 1, 'cid' => min($contact_ids), 'oid' => max($contact_ids)], TRUE);
       }
       $dupes[] = $dupe;
     }
     return $dupes;
   }
+
 }
